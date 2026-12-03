@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 // Middleware sends signed-in users who are not on the pilot list here.
 export default async function AccessPending() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

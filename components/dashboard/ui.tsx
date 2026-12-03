@@ -420,7 +420,7 @@ export function FilterMenu<T extends string>({ label, value, options, onChange, 
   );
 }
 
-export function useOutsideClose(ref: RefObject<HTMLElement>, onClose: () => void, active = true): void {
+export function useOutsideClose(ref: RefObject<HTMLElement | null>, onClose: () => void, active = true): void {
   useEffect(() => {
     if (!active) return undefined;
     function onDown(e: MouseEvent) {

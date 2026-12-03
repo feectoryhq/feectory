@@ -8,9 +8,10 @@ export const generateStaticParams = (): { id: string }[] => [];
 export const metadata: Metadata = { title: "Project · Feectory" };
 
 interface ProjectPageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
-export default function ProjectPage({ params }: ProjectPageProps) {
-  return <ProjectDetail id={params.id} />;
+export default async function ProjectPage({ params }: ProjectPageProps) {
+  const { id } = await params;
+  return <ProjectDetail id={id} />;
 }

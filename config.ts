@@ -15,7 +15,7 @@ export interface AppConfig {
     main: string;
   };
   auth: {
-    // Where signed-out users are sent (also used by apiClient on 401).
+    // Where signed-out users are sent.
     loginUrl: string;
     // Where users land after signing in.
     callbackUrl: string;

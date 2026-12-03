@@ -109,9 +109,7 @@ export default function SlideshowViewer({ id }: { id: string }) {
 
   return (
     <>
-      {/* Next's React types declare `inert` as a boolean, but React 18 only passes it
-          to the DOM as a string attribute, so keep the empty-string value. */}
-      <div inert={"" as unknown as boolean} aria-hidden="true">
+      <div inert aria-hidden="true">
         <SlideshowsView />
       </div>
 

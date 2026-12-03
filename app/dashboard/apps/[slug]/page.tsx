@@ -3,16 +3,18 @@ import AppDetailView from "@/components/dashboard/apps/AppDetailView";
 import { APPS, getApp } from "@/libs/dashboard/sample-data";
 
 interface AppPageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export const generateStaticParams = () => APPS.map((a) => ({ slug: a.slug }));
 
-export function generateMetadata({ params }: AppPageProps): Metadata {
-  const app = getApp(params.slug);
+export async function generateMetadata({ params }: AppPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const app = getApp(slug);
   return { title: app ? `${app.name} · Apps · Feectory` : "App · Feectory" };
 }
 
-export default function AppPage({ params }: AppPageProps) {
-  return <AppDetailView key={params.slug} slug={params.slug} />;
+export default async function AppPage({ params }: AppPageProps) {
+  const { slug } = await params;
+  return <AppDetailView key={slug} slug={slug} />;
 }

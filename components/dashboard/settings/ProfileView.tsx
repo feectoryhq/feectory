@@ -59,7 +59,7 @@ export default function ProfileView() {
   const dirty = trimmed !== savedName.trim();
   const invalid = trimmed.length === 0;
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLElement>) {
     e.preventDefault();
     if (!dirty || invalid || saving) return;
     setSaving(true);

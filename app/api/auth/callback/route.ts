@@ -12,7 +12,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const code = requestUrl.searchParams.get("code");
   const tokenHash = requestUrl.searchParams.get("token_hash");
   const type = requestUrl.searchParams.get("type");
-  const supabase = createClient();
+  const supabase = await createClient();
 
   let error: Error | null;
   if (code) {
