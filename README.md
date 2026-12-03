@@ -14,6 +14,15 @@ The workspace lives at `/dashboard`:
 
 Saves, collections, projects and followed apps are stored per user in Supabase, with row-level security limiting every row to its owner.
 
+### Where the library content comes from
+
+The apps, ads, posts, slideshows and hooks are the **catalog**. The app reads it only through a `CatalogProvider` (`libs/catalog/types.ts`), loaded once on the server by the dashboard layout. `CATALOG_PROVIDER` picks the source:
+
+- `demo` (default): the fictional catalog in `libs/catalog/demo/`.
+- `empty`: no content at all, useful for checking empty states.
+
+Feectory's hosted version plugs its private Data API in as another provider (`libs/catalog/providers.ts`).
+
 ## Run locally
 
 You need Node 24 (see `.nvmrc`), pnpm and a [Supabase](https://supabase.com) project.

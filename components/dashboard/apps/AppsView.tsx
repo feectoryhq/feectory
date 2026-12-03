@@ -3,15 +3,13 @@
 import Link from "next/link";
 import { useCallback, useMemo, useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
-import { APPS, APP_GROUPS } from "@/libs/dashboard/sample-data";
+import { useCatalog } from "../CatalogContext";
 import { routes } from "@/libs/dashboard/routes";
 import type { TrackedApp } from "@/types/dashboard";
 import { useWorkspace } from "../WorkspaceProvider";
 import { TopBar } from "../AppShell";
 import { Button, EmptyState, Field, IconButton, Modal, PageBody, PageTitle, PillTabs, SearchInput, Tag, cx, inputClass } from "../ui";
 import { AppsIcon, PlusIcon, SearchIcon } from "../icons";
-
-const TABS = ["All", "Following", ...APP_GROUPS];
 
 // Follow toggle in the card corner: "Following" in the accent tint, "Follow" outlined.
 export function FollowChip({ slug, name }: { slug: string; name: string }) {
@@ -111,6 +109,8 @@ function SuggestAppModal({ open, onClose }: { open: boolean; onClose: () => void
 
 export default function AppsView() {
   const { isFollowing } = useWorkspace();
+  const { apps: catalogApps, appGroups } = useCatalog();
+  const tabs = useMemo(() => ["All", "Following", ...appGroups], [appGroups]);
   const [tab, setTab] = useState("All");
   const [query, setQuery] = useState("");
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -118,12 +118,12 @@ export default function AppsView() {
 
   const apps = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return APPS.filter(
+    return catalogApps.filter(
       (a) =>
         (tab === "All" || (tab === "Following" ? isFollowing(a.slug) : a.group === tab)) &&
         (!q || `${a.name} ${a.category} ${a.blurb}`.toLowerCase().includes(q))
     );
-  }, [tab, query, isFollowing]);
+  }, [catalogApps, tab, query, isFollowing]);
 
   return (
     <>
@@ -155,7 +155,7 @@ export default function AppsView() {
             className="w-full md:max-w-[300px] md:flex-[1_1_220px]"
           />
           <div className="-mx-4 w-[calc(100%+32px)] overflow-x-auto px-4 pb-0.5 md:mx-0 md:w-auto md:overflow-visible md:px-0 md:pb-0">
-            <PillTabs label="Category" options={TABS} value={tab} onChange={setTab} className="flex-nowrap md:flex-wrap" />
+            <PillTabs label="Category" options={tabs} value={tab} onChange={setTab} className="flex-nowrap md:flex-wrap" />
           </div>
         </div>
 

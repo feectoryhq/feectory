@@ -1,16 +1,10 @@
 "use client";
 
 import type { MouseEvent } from "react";
+import type { TimelineSegment } from "@/types/dashboard";
 import { cx } from "./ui";
 
-/** One block of a timeline, in seconds. `short` is the compact row text used on phones. */
-export interface TimelineSegment {
-  label: string;
-  start: number;
-  end: number;
-  text: string;
-  short?: string;
-}
+export type { TimelineSegment };
 
 interface Tone {
   bg: string;

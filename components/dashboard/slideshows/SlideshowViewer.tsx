@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
-import { getSlideshow } from "@/libs/dashboard/slideshows-data";
+import { useCatalog } from "../CatalogContext";
 import { routes } from "@/libs/dashboard/routes";
 import SavePopover from "../SavePopover";
 import { AppBadge, Button, Tag, cx, useOutsideClose } from "../ui";
@@ -51,7 +51,7 @@ function SaveToCollection({ itemId, open, setOpen }: SaveToCollectionProps) {
 // Dialog over the Slideshows grid: the slide on the left, notes and thumbnails on the right.
 export default function SlideshowViewer({ id }: { id: string }) {
   // The page only renders this for ids that exist (it calls notFound() otherwise).
-  const show = getSlideshow(id)!;
+  const show = useCatalog().getSlideshow(id)!;
   const router = useRouter();
   const [idx, setIdx] = useState(0);
   const [saveOpen, setSaveOpen] = useState(false);

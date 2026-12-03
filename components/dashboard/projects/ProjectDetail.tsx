@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import type { LibraryItem, ProjectBrief, ProjectStatus, ReferenceUse } from "@/types/dashboard";
-import { PROJECT_STATUSES } from "@/libs/dashboard/sample-data";
+import { PROJECT_STATUSES } from "@/libs/dashboard/constants";
 import { routes } from "@/libs/dashboard/routes";
 import { REFERENCE_USES, projectBrief, projectRefUses } from "@/libs/dashboard/project-data";
 import { useWorkspace } from "../WorkspaceProvider";

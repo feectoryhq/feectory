@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState, type FormEvent } from "react";
-import { SLIDESHOWS, SLIDESHOW_PLATFORMS, type Slideshow, type SlideshowPlatform } from "@/libs/dashboard/slideshows-data";
+import { SLIDESHOW_PLATFORMS } from "@/libs/dashboard/constants";
+import type { Slideshow, SlideshowPlatform } from "@/types/dashboard";
+import { useCatalog } from "../CatalogContext";
 import { routes } from "@/libs/dashboard/routes";
 import { useWorkspace } from "../WorkspaceProvider";
 import { TopBar } from "../AppShell";
@@ -94,7 +96,8 @@ export default function SlideshowsView() {
   const openNew = useCallback(() => setNewOpen(true), []);
   const closeNew = useCallback(() => setNewOpen(false), []);
 
-  const shows = useMemo(() => (platform === "All" ? SLIDESHOWS : SLIDESHOWS.filter((s) => s.platform === platform)), [platform]);
+  const { slideshows } = useCatalog();
+  const shows = useMemo(() => (platform === "All" ? slideshows : slideshows.filter((s) => s.platform === platform)), [slideshows, platform]);
 
   return (
     <>

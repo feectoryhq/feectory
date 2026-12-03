@@ -1,46 +1,25 @@
-import { getApp } from "./sample-data";
+// Demo catalog: annotated photo-carousel slideshows, slide by slide.
+// `appSlug` points at an app in apps-and-items.ts; `itemId` (when present) is
+// the matching Library item, which is what collections can hold.
 
-export type SlideshowPlatform = "TikTok" | "Instagram";
+import type { Slideshow, SlideshowPlatform } from "@/types/dashboard";
+import { getDemoApp } from "./apps-and-items";
 
 /** A slide as written in the data below: [text, role, note]. */
 type SlideSource = [text: string, role: string, note: string];
 
-export interface Slide {
-  text: string;
-  role: string;
-  note: string;
-  bg: string;
-}
-
 interface SlideshowFields {
   title: string;
   appSlug: string;
-  /** The matching Library item, when there is one. */
   itemId?: string;
   handle: string;
   platform: SlideshowPlatform;
-  /** Cover colour, and the two cards fanned behind it. */
   c1: string;
   c2: string;
   c3: string;
-  /** Background of the last slide (defaults to c1). */
   end?: string;
   slides: SlideSource[];
 }
-
-export interface Slideshow extends Omit<SlideshowFields, "slides"> {
-  id: string;
-  app: string;
-  initial: string;
-  count: number;
-  slides: Slide[];
-}
-
-// Sample photo-carousel slideshows from top apps, annotated slide by slide.
-// `appSlug` points at APPS in sample-data; `itemId` (when present) is the
-// matching Library item, which is what collections can hold.
-
-export const SLIDESHOW_PLATFORMS: Array<"All" | SlideshowPlatform> = ["All", "TikTok", "Instagram"];
 
 // Alternating slide backgrounds built from the cover colour.
 function shades(base: string, alt: string, last: string): (i: number, n: number) => string {
@@ -48,7 +27,7 @@ function shades(base: string, alt: string, last: string): (i: number, n: number)
 }
 
 function slideshow(id: string, fields: SlideshowFields): Slideshow {
-  const app = getApp(fields.appSlug);
+  const app = getDemoApp(fields.appSlug);
   const bgFor = shades(fields.c1, fields.c2, fields.end || fields.c1);
   const slides = fields.slides.map(([text, role, note], i, all) => ({ text, role, note, bg: bgFor(i, all.length) }));
   return {
@@ -172,9 +151,3 @@ export const SLIDESHOWS: Slideshow[] = [
     ],
   }),
 ];
-
-const slideshowById: Record<string, Slideshow> = Object.fromEntries(SLIDESHOWS.map((s) => [s.id, s]));
-
-export function getSlideshow(id: string): Slideshow | null {
-  return slideshowById[id] || null;
-}

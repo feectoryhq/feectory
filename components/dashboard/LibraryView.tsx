@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { APPS, FORMATS, KINDS, PLATFORMS } from "@/libs/dashboard/sample-data";
+import { KINDS, PLATFORMS } from "@/libs/dashboard/constants";
+import { useCatalog } from "./CatalogContext";
 import { routes } from "@/libs/dashboard/routes";
 import type { ItemKind, LibraryItem, Platform } from "@/types/dashboard";
 import { useWorkspace } from "./WorkspaceProvider";
@@ -89,6 +90,7 @@ function LibraryList({ items }: { items: LibraryItem[] }) {
 
 export default function LibraryView() {
   const { items, collections, hydrated } = useWorkspace();
+  const { apps, formats } = useCatalog();
   const params = useSearchParams();
   // ?preview=empty|loading shows those states for design review.
   const preview = params.get("preview");
@@ -166,8 +168,8 @@ export default function LibraryView() {
             <div role="group" aria-label="Filters" className="-mx-4 flex flex-auto items-center gap-2 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
               <FilterMenu label="Ads & organic" anyLabel="Ads & organic" value={kind} onChange={setKind} options={KINDS.map((k) => ({ value: k, label: k === "Ad" ? "Ads" : "Organic" }))} />
               <FilterMenu label="Platform" anyLabel="All platforms" value={platform} onChange={setPlatform} options={PLATFORMS.map((p) => ({ value: p, label: p }))} />
-              <FilterMenu label="Format" anyLabel="All formats" value={format} onChange={setFormat} options={FORMATS.map((f) => ({ value: f, label: f }))} />
-              <FilterMenu label="App" anyLabel="All apps" value={app} onChange={setApp} options={APPS.map((a) => ({ value: a.slug, label: a.name }))} />
+              <FilterMenu label="Format" anyLabel="All formats" value={format} onChange={setFormat} options={formats.map((f) => ({ value: f, label: f }))} />
+              <FilterMenu label="App" anyLabel="All apps" value={app} onChange={setApp} options={apps.map((a) => ({ value: a.slug, label: a.name }))} />
               <FilterMenu label="Collection" anyLabel="Any collection" value={collection} onChange={setCollection} options={collections.map((c) => ({ value: c.id, label: c.name, count: c.itemIds.length }))} />
               {hasFilters && (
                 <button type="button" onClick={clear} className="h-[34px] shrink-0 px-2 text-[13px] font-medium text-fc-accent hover:text-fc-accent-hover">

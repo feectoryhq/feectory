@@ -17,7 +17,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { extendTailwindMerge } from "tailwind-merge";
-import { STATUS_STYLES } from "@/libs/dashboard/sample-data";
+import { STATUS_STYLES } from "@/libs/dashboard/constants";
 import type { ProjectStatus } from "@/types/dashboard";
 import { ChevronDownIcon, CloseIcon, SearchIcon } from "./icons";
 

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { DEFAULT_HOOK_ID, HOOK_LANGUAGES, HOOK_MOODS, HOOKS, getHook } from "@/libs/dashboard/hooks-data";
+import { HOOK_LANGUAGES, HOOK_MOODS } from "@/libs/dashboard/constants";
+import { useCatalog } from "../CatalogContext";
 import { routes } from "@/libs/dashboard/routes";
 import { TopBar } from "../AppShell";
 import HookCard from "../HookCard";
@@ -10,6 +11,7 @@ import { HookIcon, SearchIcon } from "../icons";
 import { readLastHook } from "./lastHook";
 
 export default function HooksView() {
+  const { hooks: catalogHooks, getHook } = useCatalog();
   const [query, setQuery] = useState("");
   const [mood, setMood] = useState("All");
   const [language, setLanguage] = useState<string | null>(null);
@@ -18,19 +20,21 @@ export default function HooksView() {
   useEffect(() => {
     const id = readLastHook();
     if (id && getHook(id)) setLastId(id);
-  }, []);
+  }, [getHook]);
 
   const hooks = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return HOOKS.filter(
+    return catalogHooks.filter(
       (h) =>
         (mood === "All" || h.mood === mood) &&
         (!language || h.language === language) &&
         (!q || `${h.line} ${h.character} ${h.tags.join(" ")}`.toLowerCase().includes(q))
     );
-  }, [query, mood, language]);
+  }, [catalogHooks, query, mood, language]);
 
-  const demoHref = routes.hook(lastId || DEFAULT_HOOK_ID);
+  // Demo mode opens on the last hook picked, or the first in the catalog.
+  const demoHookId = lastId || catalogHooks[0]?.id;
+  const demoHref = demoHookId ? routes.hook(demoHookId) : routes.hooks;
 
   function clear() {
     setQuery("");
@@ -92,7 +96,7 @@ export default function HooksView() {
               anyLabel="All languages"
               value={language}
               onChange={setLanguage}
-              options={HOOK_LANGUAGES.map((l) => ({ ...l, count: HOOKS.filter((h) => h.language === l.value).length }))}
+              options={HOOK_LANGUAGES.map((l) => ({ ...l, count: catalogHooks.filter((h) => h.language === l.value).length }))}
             />
           </div>
         </div>

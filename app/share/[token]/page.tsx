@@ -3,7 +3,7 @@ import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/libs/supabase/server";
-import { ITEMS } from "@/libs/dashboard/sample-data";
+import { getCatalog } from "@/libs/catalog/server";
 import type { LibraryItem } from "@/types/dashboard";
 import { VideoThumb } from "@/components/dashboard/AdCard";
 import { AppBadge, Tag } from "@/components/dashboard/ui";
@@ -11,7 +11,6 @@ import { AppBadge, Tag } from "@/components/dashboard/ui";
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const itemById: Record<string, LibraryItem | undefined> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 
 // Row returned by the get_shared_collection database function.
 interface SharedCollection {
@@ -67,7 +66,9 @@ export default async function SharedCollectionPage({ params }: SharedCollectionP
   const collection = await getShared(token);
   if (!collection) notFound();
 
-  const items = collection.item_ids.map((id) => itemById[id]).filter((item): item is LibraryItem => Boolean(item));
+  const catalog = await getCatalog();
+  const itemById = new Map(catalog.items.map((i) => [i.id, i]));
+  const items = collection.item_ids.map((id) => itemById.get(id)).filter((item): item is LibraryItem => Boolean(item));
   const updated = new Date(collection.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
   return (
