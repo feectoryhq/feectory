@@ -1,0 +1,10 @@
+{
+  "all": true,
+  "src": ["."],
+  "include": ["app/**", "components/**", "libs/**", "config.ts", "middleware.ts"],
+  "exclude": ["**/*.d.ts", "tests/**", "types/**"],
+  "extension": [".ts", ".tsx"],
+  "reporter": ["text-summary", "html", "lcov"],
+  "reports-dir": "coverage",
+  "exclude-after-remap": true
+}
