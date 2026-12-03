@@ -4,12 +4,28 @@ const { PHASE_DEVELOPMENT_SERVER } = require("next/constants");
 /** @type {import("next").NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   images: {
-    // Remote hosts allowed in next/image `src`.
-    domains: [
-      // Google account avatars.
-      "lh3.googleusercontent.com",
-    ],
+    // Remote images allowed in next/image `src`: Google account avatars only.
+    remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }],
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // Don't let other sites embed Feectory in a frame (clickjacking).
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          // Don't let browsers guess content types.
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // Send only the origin to other sites, never full URLs (share links carry tokens).
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // Feectory uses none of these browser features.
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+        ],
+      },
+    ];
   },
 };
 
