@@ -39,7 +39,7 @@ Import the code under test with the `@/` alias (`import { hasPilotAccess } from 
 "functions": 60
 ```
 
-Good first targets: `libs/dashboard/routes.ts` and the data helpers in `libs/dashboard/` (once the catalog replaces the sample data), then `libs/api.ts`.
+Good first targets: `libs/dashboard/routes.ts` and the data helpers in `libs/dashboard/` (once the catalog replaces the sample data).
 
 ## React component tests (later)
 

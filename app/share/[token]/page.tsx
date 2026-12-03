@@ -22,20 +22,21 @@ interface SharedCollection {
 }
 
 interface SharedCollectionPageProps {
-  params: { token: string };
+  params: Promise<{ token: string }>;
 }
 
 // Anyone with the link can read the collection, signed in or not. The
 // database function returns it only while its owner keeps sharing on.
 const getShared = cache(async (token: string): Promise<SharedCollection | null> => {
   if (!UUID.test(token)) return null;
-  const { data, error } = await createClient().rpc("get_shared_collection", { p_token: token });
+  const { data, error } = await (await createClient()).rpc("get_shared_collection", { p_token: token });
   if (error) throw error;
   return data;
 });
 
 export async function generateMetadata({ params }: SharedCollectionPageProps): Promise<Metadata> {
-  const collection = await getShared(params.token);
+  const { token } = await params;
+  const collection = await getShared(token);
   return {
     title: collection ? `${collection.name} · Feectory` : "Collection not found · Feectory",
     robots: { index: false, follow: false },
@@ -62,7 +63,8 @@ function SharedCard({ item }: { item: LibraryItem }) {
 }
 
 export default async function SharedCollectionPage({ params }: SharedCollectionPageProps) {
-  const collection = await getShared(params.token);
+  const { token } = await params;
+  const collection = await getShared(token);
   if (!collection) notFound();
 
   const items = collection.item_ids.map((id) => itemById[id]).filter((item): item is LibraryItem => Boolean(item));

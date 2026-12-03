@@ -7,6 +7,7 @@ export const generateStaticParams = (): { id: string }[] => [];
 
 export const metadata: Metadata = { title: "Collection · Feectory" };
 
-export default function CollectionPage({ params }: { params: { id: string } }) {
-  return <CollectionDetail id={params.id} />;
+export default async function CollectionPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <CollectionDetail id={id} />;
 }

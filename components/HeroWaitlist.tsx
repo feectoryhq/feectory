@@ -1,7 +1,6 @@
 "use client";
 import { useState, useRef, type FormEvent } from "react";
 import { toast } from "react-hot-toast";
-import apiClient from "@/libs/api";
 import { Container, AgentPreview } from "@/components/landing/GrowthAgent";
 
 const HeroWaitlist = () => {
@@ -15,7 +14,15 @@ const HeroWaitlist = () => {
 
     setIsLoading(true);
     try {
-      await apiClient.post("/lead", { email });
+      const res = await fetch("/api/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      if (!res.ok) {
+        const body: { error?: string } = await res.json().catch(() => ({}));
+        throw new Error(body.error || "Something went wrong. Please try again.");
+      }
 
       toast.success("Thanks for joining the waitlist!");
 
@@ -23,8 +30,7 @@ const HeroWaitlist = () => {
       setEmail("");
       setIsDisabled(true);
     } catch (error) {
-      console.log(error);
-      toast.error("Something went wrong. Please try again.");
+      toast.error(error instanceof Error ? error.message : "Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
     }
