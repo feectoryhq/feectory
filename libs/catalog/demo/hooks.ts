@@ -1,15 +1,7 @@
-// Sample AI-UGC hooks for the Hooks library and demo mode. Short openers
-// (3 to 5 seconds) that get stitched in front of a user's app demo.
+// Demo catalog: AI-UGC hooks for the Hooks library and demo mode. Short
+// openers (3 to 5 seconds) that get stitched in front of a user's app demo.
 
 import type { Hook } from "@/types/dashboard";
-
-export const HOOK_MOODS = ["All", "Excited", "Calm", "Surprised", "Skeptical"];
-
-export const HOOK_LANGUAGES: { value: string; label: string }[] = [
-  { value: "EN", label: "English" },
-  { value: "ES", label: "Spanish" },
-  { value: "FR", label: "French" },
-];
 
 type HookFields = Pick<Hook, "character" | "voice" | "bg" | "secs" | "line" | "tags" | "mood">;
 
@@ -37,12 +29,3 @@ export const HOOKS: Hook[] = [
   hook("yuki-wait", { character: "Yuki", voice: "Bright · EN", bg: "#4A3E52", secs: 3, line: "Wait for the end", tags: ["Curiosity", "Short"], mood: "Excited" }),
   hook("ben-believe", { character: "Ben", voice: "Dry · EN", bg: "#46473C", secs: 4, line: "I didn’t believe it either", tags: ["Skeptic", "Proof"], mood: "Skeptical" }),
 ];
-
-// The hook demo mode opens on when nothing has been picked yet.
-export const DEFAULT_HOOK_ID = "leo-sleep";
-
-const hookById: Record<string, Hook> = Object.fromEntries(HOOKS.map((h) => [h.id, h]));
-
-export function getHook(id: string): Hook | null {
-  return hookById[id] || null;
-}

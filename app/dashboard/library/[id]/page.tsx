@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import AdDetailView from "@/components/dashboard/library/AdDetailView";
-import { ITEMS } from "@/libs/dashboard/sample-data";
+import { getCatalog } from "@/libs/catalog/server";
 
 interface AdDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
-// Sample items are prerendered; links added in the browser render on demand.
-export const generateStaticParams = () => ITEMS.map((i) => ({ id: i.id }));
+// Catalog items are prerendered; links added in the browser render on demand.
+export const generateStaticParams = async () => (await getCatalog()).items.map((i) => ({ id: i.id }));
 
 export async function generateMetadata({ params }: AdDetailPageProps): Promise<Metadata> {
   const { id } = await params;
-  const item = ITEMS.find((i) => i.id === decodeURIComponent(id));
+  const item = (await getCatalog()).items.find((i) => i.id === decodeURIComponent(id));
   return { title: item ? `${item.app} · ${item.platform} · Feectory` : "Ad · Feectory" };
 }
 

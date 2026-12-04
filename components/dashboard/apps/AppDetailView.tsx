@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { getApp } from "@/libs/dashboard/sample-data";
 import { routes } from "@/libs/dashboard/routes";
 import type { LibraryItem, TrackedApp } from "@/types/dashboard";
 import { useWorkspace } from "../WorkspaceProvider";
@@ -12,6 +11,7 @@ import { Button, EmptyState, FilterMenu, PageBody, PageTitle, SegmentedTabs, typ
 import { AppsIcon, SearchIcon } from "../icons";
 import { BellIcon } from "./icons";
 import { getAppProfile } from "./app-profiles";
+import { useCatalog } from "../CatalogContext";
 
 const TABS = ["All", "Ads", "Organic", "Slideshows"] as const;
 type ContentTab = (typeof TABS)[number];
@@ -94,7 +94,8 @@ function AppDetail({ app }: { app: TrackedApp }) {
   const [sort, setSort] = useState<Sort>("newest");
 
   const appItems = useMemo(() => items.filter((i) => i.appSlug === app.slug), [items, app.slug]);
-  const profile = useMemo(() => getAppProfile(app, appItems), [app, appItems]);
+  const { appNotes } = useCatalog();
+  const profile = useMemo(() => getAppProfile(app, appItems, appNotes[app.slug]), [app, appItems, appNotes]);
   const platforms = useMemo(() => [...new Set(appItems.map((i) => i.platform))], [appItems]);
 
   const shown = useMemo(
@@ -233,6 +234,6 @@ function AppDetail({ app }: { app: TrackedApp }) {
 }
 
 export default function AppDetailView({ slug }: { slug: string }) {
-  const app = getApp(slug);
+  const app = useCatalog().getApp(slug);
   return app ? <AppDetail app={app} /> : <NotFound />;
 }

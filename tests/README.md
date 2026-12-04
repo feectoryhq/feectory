@@ -39,7 +39,7 @@ Import the code under test with the `@/` alias (`import { hasPilotAccess } from 
 "functions": 60
 ```
 
-Good first targets: `libs/dashboard/routes.ts` and the data helpers in `libs/dashboard/` (once the catalog replaces the sample data).
+Good next targets: `libs/dashboard/routes.ts` and the workspace state logic in `components/dashboard/WorkspaceProvider.tsx` (once it is split into testable functions).
 
 ## React component tests (later)
 

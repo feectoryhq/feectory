@@ -139,6 +139,92 @@ export interface Hook {
   language: string;
 }
 
+/** A labelled stretch of a video or carousel, in seconds. `short` is the compact text used on phones. */
+export interface TimelineSegment {
+  label: string;
+  start: number;
+  end: number;
+  text: string;
+  short?: string;
+}
+
+export interface TranscriptLine {
+  start: number;
+  end: number;
+  text: string;
+}
+
+/** The curated breakdown of a library item, written by the Feectory team. */
+export interface AdAnalysis {
+  /** Phrase of the hook set in the accent font; "" for none. */
+  hookAccent: string;
+  specs: string;
+  why: { summary: string; points: string[] };
+  segments: TimelineSegment[];
+  transcript: TranscriptLine[];
+  note: string;
+}
+
+/** An item's breakdown plus the length details the Ad page needs. */
+export interface AdDetail extends AdAnalysis {
+  /** Total length in seconds. */
+  duration: number;
+  /** Slide count for carousels, null for videos. */
+  slides: number | null;
+}
+
+export interface PlatformCount {
+  name: string;
+  count: number;
+}
+
+/** Curated notes about an app: what it is, where it ships and the patterns in its content. */
+export interface AppNotes {
+  kind?: string;
+  stores?: string[];
+  patterns?: string[];
+  /** Posts per platform, when known; otherwise derived from the app's items. */
+  platforms?: PlatformCount[];
+}
+
+/** App notes with every gap filled, as the App and Ad pages show them. */
+export interface AppProfile {
+  kind: string;
+  stores: string[];
+  patterns: string[];
+  platforms: PlatformCount[];
+}
+
+export type SlideshowPlatform = "TikTok" | "Instagram";
+
+export interface Slide {
+  text: string;
+  role: string;
+  note: string;
+  bg: string;
+}
+
+/** An annotated photo carousel. */
+export interface Slideshow {
+  id: string;
+  title: string;
+  appSlug: string;
+  app: string;
+  initial: string;
+  /** The matching Library item, when there is one. */
+  itemId?: string;
+  handle: string;
+  platform: SlideshowPlatform;
+  /** Cover colour, and the two cards fanned behind it. */
+  c1: string;
+  c2: string;
+  c3: string;
+  /** Background of the last slide (defaults to c1). */
+  end?: string;
+  count: number;
+  slides: Slide[];
+}
+
 export interface WorkspaceUser {
   id: string;
   email?: string;

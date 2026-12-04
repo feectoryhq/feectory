@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { PLATFORMS } from "@/libs/dashboard/sample-data";
+import { PLATFORMS } from "@/libs/dashboard/constants";
 import { routes } from "@/libs/dashboard/routes";
 import { COLLECTION_SORTS, collectionDescription } from "@/libs/dashboard/collections-data";
 import type { CollectionSort } from "@/libs/dashboard/collections-data";

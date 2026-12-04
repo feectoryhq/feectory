@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import type { LibraryItem, NewProjectFields, ProjectStatus, ProjectView, Workspace } from "@/types/dashboard";
-import { PROJECT_STATUSES } from "@/libs/dashboard/sample-data";
+import { PROJECT_STATUSES } from "@/libs/dashboard/constants";
 import { routes } from "@/libs/dashboard/routes";
 import { useWorkspace } from "../WorkspaceProvider";
 import { TopBar } from "../AppShell";

@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { PostgrestError, User } from "@supabase/supabase-js";
 import toast from "react-hot-toast";
 import { createClient } from "@/libs/supabase/client";
-import { ITEMS } from "@/libs/dashboard/sample-data";
+import { useCatalog } from "./CatalogContext";
 import type {
   Collection,
   CollectionPatch,
@@ -164,6 +164,7 @@ function readLinks(): LibraryItem[] {
 }
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const catalog = useCatalog();
   const supabase = useMemo(() => createClient(), []);
   const [data, setData] = useState<WorkspaceData>(EMPTY);
   const [addedItems, setAddedItems] = useState<LibraryItem[]>([]);
@@ -250,7 +251,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   }, [addedItems, hydrated]);
 
-  const items = useMemo(() => [...addedItems, ...ITEMS], [addedItems]);
+  const items = useMemo(() => [...addedItems, ...catalog.items], [addedItems, catalog.items]);
   const itemById = useMemo<Record<string, LibraryItem>>(() => Object.fromEntries(items.map((i) => [i.id, i])), [items]);
   const savedSet = useMemo(() => new Set(data.saved), [data.saved]);
   const followingSet = useMemo(() => new Set(data.following), [data.following]);

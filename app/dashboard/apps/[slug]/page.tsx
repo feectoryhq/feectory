@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import AppDetailView from "@/components/dashboard/apps/AppDetailView";
-import { APPS, getApp } from "@/libs/dashboard/sample-data";
+import { getCatalog } from "@/libs/catalog/server";
 
 interface AppPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export const generateStaticParams = () => APPS.map((a) => ({ slug: a.slug }));
+export const generateStaticParams = async () => (await getCatalog()).apps.map((a) => ({ slug: a.slug }));
 
 export async function generateMetadata({ params }: AppPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const app = getApp(slug);
+  const app = (await getCatalog()).apps.find((a) => a.slug === slug);
   return { title: app ? `${app.name} · Apps · Feectory` : "App · Feectory" };
 }
 

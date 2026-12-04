@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent, type ReactNode, type SelectHTMLAttributes } from "react";
 import type { NewProjectFields, ProjectStatus, TargetApp } from "@/types/dashboard";
-import { PROJECT_STATUSES } from "@/libs/dashboard/sample-data";
+import { PROJECT_STATUSES } from "@/libs/dashboard/constants";
 import { APP_COLORS } from "@/libs/dashboard/project-data";
 import { useWorkspace } from "../WorkspaceProvider";
 import { AppBadge, Button, Field, Modal, PillTabs, inputClass } from "../ui";

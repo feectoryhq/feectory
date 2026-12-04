@@ -12,7 +12,7 @@ import {
   type SVGProps,
 } from "react";
 import type { Hook } from "@/types/dashboard";
-import { HOOKS, getHook } from "@/libs/dashboard/hooks-data";
+import { useCatalog } from "../CatalogContext";
 import { routes } from "@/libs/dashboard/routes";
 import { TopBar } from "../AppShell";
 import { Button, Checkbox, IconButton, Modal, PageBody, PageTitle, cx } from "../ui";
@@ -88,6 +88,7 @@ interface HookPickerProps {
 }
 
 function HookPicker({ value, onChange }: HookPickerProps) {
+  const { hooks } = useCatalog();
   const listRef = useRef<HTMLDivElement>(null);
 
   // Bring the initially selected hook into view inside the scrolling list.
@@ -104,8 +105,8 @@ function HookPicker({ value, onChange }: HookPickerProps) {
     const step = steps[e.key];
     if (!step) return;
     e.preventDefault();
-    const i = HOOKS.findIndex((h) => h.id === value);
-    const next = HOOKS[(i + step + HOOKS.length) % HOOKS.length];
+    const i = hooks.findIndex((h) => h.id === value);
+    const next = hooks[(i + step + hooks.length) % hooks.length];
     onChange(next.id);
     listRef.current?.querySelector<HTMLElement>(`[data-hook="${next.id}"]`)?.focus();
   }
@@ -118,7 +119,7 @@ function HookPicker({ value, onChange }: HookPickerProps) {
       onKeyDown={onKeyDown}
       className="relative flex max-h-[430px] flex-col gap-1.5 overflow-y-auto rounded-[14px] border border-fc-line p-1.5"
     >
-      {HOOKS.map((h) => {
+      {hooks.map((h) => {
         const on = h.id === value;
         return (
           <button
@@ -444,7 +445,8 @@ function TransitionPicker({ value, onChange }: TransitionPickerProps) {
 
 export default function HookDemoView({ initialHookId }: { initialHookId: string }) {
   const [hookId, setHookId] = useState(initialHookId);
-  const hook = getHook(hookId) || HOOKS[0];
+  const { hooks, getHook } = useCatalog();
+  const hook = getHook(hookId) || hooks[0];
   const [demo, setDemo] = useState<DemoClip>(SAMPLE_DEMO);
   const [transition, setTransition] = useState<Transition>("Cut");
   const [captions, setCaptions] = useState(true);

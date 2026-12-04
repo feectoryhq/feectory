@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
-import { getAdDetail } from "@/libs/dashboard/ad-detail-data";
-import { getApp } from "@/libs/dashboard/sample-data";
+import { buildAdDetail, hasBreakdown } from "@/libs/dashboard/ad-detail";
 import { routes } from "@/libs/dashboard/routes";
 import type { LibraryItem } from "@/types/dashboard";
 import { useWorkspace } from "../WorkspaceProvider";
@@ -12,6 +11,7 @@ import { TopBar, displayName, type Crumb } from "../AppShell";
 import SavePopover from "../SavePopover";
 import Timeline from "../Timeline";
 import { getAppProfile } from "../apps/app-profiles";
+import { useCatalog } from "../CatalogContext";
 import { Button, EmptyState, SectionLabel, Skeleton, Tag, Textarea, buttonClass, cx, useOutsideClose } from "../ui";
 import { BookmarkIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon, ExternalIcon, LibraryIcon, PlusIcon } from "../icons";
 import { FolderPlusIcon, MoreFilledIcon } from "./icons";
@@ -257,7 +257,9 @@ function HookHeading({ hook, accent }: { hook: string; accent: string }) {
 
 function AdDetail({ item }: { item: LibraryItem }) {
   const { items, collections, isSaved } = useWorkspace();
-  const detail = useMemo(() => getAdDetail(item), [item]);
+  const { itemNotes, appNotes, getApp } = useCatalog();
+  const detail = useMemo(() => buildAdDetail(item, itemNotes[item.id]), [item, itemNotes]);
+  const showBreakdown = hasBreakdown(detail);
   const playback = usePlayback(detail.duration);
   const [saveOpen, setSaveOpen] = useState<SavePlacement | null>(null);
   const [copied, setCopied] = useState(false);
@@ -265,7 +267,7 @@ function AdDetail({ item }: { item: LibraryItem }) {
 
   const app = item.appSlug ? getApp(item.appSlug) : null;
   const appItems = useMemo(() => items.filter((i) => i.appSlug && i.appSlug === item.appSlug), [items, item.appSlug]);
-  const profile = app ? getAppProfile(app, appItems) : null;
+  const profile = app ? getAppProfile(app, appItems, appNotes[app.slug]) : null;
 
   const ordered = useMemo(() => [...items].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)), [items]);
   const index = ordered.findIndex((i) => i.id === item.id);
@@ -353,7 +355,8 @@ function AdDetail({ item }: { item: LibraryItem }) {
           <div className="flex min-w-0 flex-col gap-3 md:min-w-[280px] md:flex-[0_1_400px]">
             <VideoPlayer item={item} duration={detail.duration} playback={playback} subtitle={subtitle} />
             <p className="m-0 hidden text-xs text-fc-muted md:block">
-              Collected {formatCollected(item.publishedAt)} · {detail.specs}
+              Collected {formatCollected(item.publishedAt)}
+              {detail.specs && ` · ${detail.specs}`}
             </p>
           </div>
 
@@ -435,6 +438,13 @@ function AdDetail({ item }: { item: LibraryItem }) {
                 <h2 className="m-0 text-[15px] font-semibold">Import queued</h2>
                 <p className="m-0 text-sm leading-[21px] text-fc-ink-2">
                   We’re pulling in the video, caption and app details. The structure breakdown and notes on why it works appear here once it’s processed.
+                </p>
+              </section>
+            ) : !showBreakdown ? (
+              <section className="flex flex-col gap-2 rounded-[14px] border border-fc-line bg-fc-panel p-4 md:px-[22px] md:py-5">
+                <h2 className="m-0 text-[15px] font-semibold">No breakdown yet</h2>
+                <p className="m-0 text-sm leading-[21px] text-fc-ink-2">
+                  We haven’t written up why this one works or how it’s structured. You can still save it, use it in a project and keep your own notes.
                 </p>
               </section>
             ) : (

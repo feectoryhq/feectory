@@ -1,33 +1,10 @@
-// Per-item analysis for the Ad detail page: structure by seconds, transcript
-// lines, "why it works" notes and the accent phrase of the hook. Hand-written
-// entries are keyed by item id; every other item gets a generated fallback
-// from its format, platform and length (see getAdDetail).
+// Demo catalog: "why it works" breakdowns for the demo items. A few are
+// hand-written; the rest are generated from each item's format, platform and
+// length so the demo looks complete. Real catalog items only show a
+// breakdown the Feectory team has written.
 
-import type { TimelineSegment } from "@/components/dashboard/Timeline";
-import type { LibraryItem } from "@/types/dashboard";
-
-export interface TranscriptLine {
-  start: number;
-  end: number;
-  text: string;
-}
-
-export interface AdAnalysis {
-  /** Phrase of the hook set in the accent font; "" for none. */
-  hookAccent: string;
-  specs: string;
-  why: { summary: string; points: string[] };
-  segments: TimelineSegment[];
-  transcript: TranscriptLine[];
-  note: string;
-}
-
-export interface AdDetail extends AdAnalysis {
-  /** Total length in seconds. */
-  duration: number;
-  /** Slide count for carousels, null for videos. */
-  slides: number | null;
-}
+import type { AdAnalysis, LibraryItem, TimelineSegment } from "@/types/dashboard";
+import { SECONDS_PER_SLIDE, parseDuration } from "@/libs/dashboard/ad-detail";
 
 // Times are in seconds. `short` is the compact row text used on phones.
 const DETAILS: Record<string, AdAnalysis> = {
@@ -143,16 +120,6 @@ const TEMPLATES: Record<string, SegmentTemplate[]> = {
   ],
 };
 
-const SECONDS_PER_SLIDE = 3;
-
-function parseDuration(duration: string): { seconds: number; slides: number | null } {
-  const slides = /^(\d+)\s*slides?$/i.exec(duration || "");
-  if (slides) return { seconds: Number(slides[1]) * SECONDS_PER_SLIDE, slides: Number(slides[1]) };
-  const clock = /^(\d+):(\d{2})$/.exec(duration || "");
-  if (clock) return { seconds: Number(clock[1]) * 60 + Number(clock[2]), slides: null };
-  return { seconds: 15, slides: null };
-}
-
 function carouselSegments(slides: number): TimelineSegment[] {
   const s = SECONDS_PER_SLIDE;
   if (slides <= 2) {
@@ -213,12 +180,14 @@ function generated(item: LibraryItem, seconds: number, slides: number | null): A
   };
 }
 
-// Full detail for an item, hand-written when available, generated otherwise.
-export function getAdDetail(item: LibraryItem): AdDetail {
-  const { seconds, slides } = parseDuration(item.duration);
-  const base = generated(item, seconds, slides);
-  const own = DETAILS[item.id];
-  const detail = own ? { ...base, ...own, why: own.why || base.why } : base;
-  const duration = Math.max(seconds, ...detail.segments.map((s) => s.end));
-  return { ...detail, duration, slides };
+/** A breakdown for every demo item: hand-written where one exists, generated otherwise. */
+export function demoItemNotes(items: LibraryItem[]): Record<string, AdAnalysis> {
+  return Object.fromEntries(
+    items.map((item) => {
+      const { seconds, slides } = parseDuration(item.duration);
+      const base = generated(item, seconds, slides);
+      const own = DETAILS[item.id];
+      return [item.id, own ? { ...base, ...own, why: own.why || base.why } : base];
+    }),
+  );
 }
