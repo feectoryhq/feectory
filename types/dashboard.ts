@@ -18,6 +18,21 @@ export interface TrackedApp {
   thumbs: string[];
 }
 
+/** A media file the catalog can serve for an item. "video" is the playable file. */
+export type MediaVariant = "video" | "thumb" | "poster";
+
+/** Where an item's media comes from: a file Feectory hosts, or the platform's own player. */
+export type ItemMedia =
+  | {
+      type: "hosted";
+      /** The variants that exist for this item. */
+      variants: MediaVariant[];
+      width: number | null;
+      height: number | null;
+      durationSeconds: number | null;
+    }
+  | { type: "embed"; embedUrl: string };
+
 // An ad or organic post in the library.
 export interface LibraryItem {
   id: string;
@@ -39,6 +54,10 @@ export interface LibraryItem {
   hook: string;
   caption: string;
   sourceUrl?: string;
+  /** Who published the original, for attribution. */
+  advertiser?: string;
+  /** Absent for demo items and links added in the browser: the card shows its colour instead. */
+  media?: ItemMedia;
   pending?: boolean;
 }
 

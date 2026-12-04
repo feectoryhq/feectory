@@ -173,6 +173,10 @@ export default function AppsView() {
           <EmptyState icon={<AppsIcon size={26} strokeWidth={1.6} />} title="You’re not following any apps yet" action={<Button onClick={() => setTab("All")}>Browse all apps</Button>}>
             Follow an app to keep its newest ads and posts one click away.
           </EmptyState>
+        ) : tab === "All" ? (
+          <EmptyState icon={<AppsIcon size={26} strokeWidth={1.6} />} title="No apps yet" action={<Button onClick={() => setSuggestOpen(true)}>Suggest an app</Button>}>
+            We’re adding apps. Tell us which one you want to study.
+          </EmptyState>
         ) : (
           <EmptyState icon={<AppsIcon size={26} strokeWidth={1.6} />} title={`No ${tab.toLowerCase()} apps yet`} action={<Button onClick={() => setSuggestOpen(true)}>Suggest an app</Button>}>
             We’re adding apps to this category. Tell us which one you want to study.

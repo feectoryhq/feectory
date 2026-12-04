@@ -101,7 +101,11 @@ export default function HooksView() {
           </div>
         </div>
 
-        {hooks.length === 0 ? (
+        {catalogHooks.length === 0 ? (
+          <EmptyState icon={<SearchIcon size={24} />} title="No hooks yet">
+            We’re adding hooks. Check back soon.
+          </EmptyState>
+        ) : hooks.length === 0 ? (
           <EmptyState icon={<SearchIcon size={24} />} title="No hooks match" action={<Button onClick={clear}>Clear filters</Button>}>
             Try another mood, language or search.
           </EmptyState>

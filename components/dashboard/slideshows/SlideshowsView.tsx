@@ -123,7 +123,11 @@ export default function SlideshowsView() {
           <PillTabs label="Platform" options={SLIDESHOW_PLATFORMS} value={platform} onChange={setPlatform} />
         </div>
 
-        {shows.length === 0 ? (
+        {slideshows.length === 0 ? (
+          <EmptyState icon={<SlidesIcon size={26} strokeWidth={1.6} />} title="No slideshows yet">
+            We’re adding slideshows. Check back soon.
+          </EmptyState>
+        ) : shows.length === 0 ? (
           <EmptyState icon={<SlidesIcon size={26} strokeWidth={1.6} />} title={`No ${platform} slideshows yet`} action={<Button onClick={() => setPlatform("All")}>Show all platforms</Button>}>
             Try another platform.
           </EmptyState>
