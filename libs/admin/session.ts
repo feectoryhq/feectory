@@ -25,13 +25,19 @@ function config() {
   return readAdminConfig({ CATALOG_API_URL: process.env.CATALOG_API_URL, CATALOG_ADMIN_KEY: process.env.CATALOG_ADMIN_KEY });
 }
 
+// Users only ever see a 404; in development, say why in the server log.
+function hidden(reason: string): never {
+  if (process.env.NODE_ENV === "development") console.warn(`/admin is hidden: ${reason}`);
+  notFound();
+}
+
 /** For pages: 404 unless the admin is configured and the user is an admin. */
 export async function requireAdmin(): Promise<AdminSession> {
   const settings = config();
-  if (!settings) notFound();
+  if (!settings) hidden("set CATALOG_API_URL and CATALOG_ADMIN_KEY.");
   const email = await signedInEmail();
   if (!email) redirect("/signin");
-  if (!isAdmin({ email })) notFound();
+  if (!isAdmin({ email })) hidden("the signed-in email isn't in ADMIN_EMAILS.");
   return { email, api: createAdminClient(settings, email) };
 }
 
