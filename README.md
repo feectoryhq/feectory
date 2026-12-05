@@ -7,12 +7,13 @@
 <h1 align="center">Feectory</h1>
 
 <p align="center">
-  <strong>See how top consumer apps market themselves, and build your own content from what works.</strong>
+  <strong>See how top consumer apps market themselves, then create your own content from what works, with your own AI agents.</strong>
 </p>
 
 <p align="center">
   A curated library of real ads and organic posts from TikTok, Instagram, Meta and YouTube, organised by app and explained,
-  with a workspace to save examples, plan projects and pick hooks.
+  with a workspace to save examples, plan projects and pick hooks. Then bring the AI you already pay for, like Claude or Codex,
+  to turn those references into briefs, scripts and captions for your app.
 </p>
 
 <p align="center">
@@ -52,6 +53,7 @@
 | **📁 Projects** | Start from a brief and keep the examples you're using as references next to it. |
 | **⚡ Hooks** | Short openers, 3 to 5 seconds, to pick from and stitch onto your own app demo. |
 | **🖼️ Slideshows** | Photo carousels, slide by slide, to study their pacing. |
+| **🤖 Your AI agents** *(coming soon)* | Connect Claude or Codex with your own subscription, through an MCP server, so your agent can search your library and collections and draft briefs, scripts and captions from your saved references. |
 
 Saves, collections, projects and followed apps are stored per user, with row-level security limiting every row to its owner.
 
