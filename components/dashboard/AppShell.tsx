@@ -2,9 +2,19 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Tooltip } from "react-tooltip";
 import { createClient } from "@/libs/supabase/client";
 import { routes } from "@/libs/dashboard/routes";
+import {
+  SIDEBAR_DEFAULT_WIDTH,
+  SIDEBAR_MAX_WIDTH,
+  SIDEBAR_MIN_WIDTH,
+  applySidebarCollapsed,
+  applySidebarWidth,
+  readSidebarCollapsed,
+  readSidebarWidth,
+} from "@/libs/dashboard/sidebar";
 import type { WorkspaceUser } from "@/types/dashboard";
 import { useWorkspace } from "./WorkspaceProvider";
 import { Avatar, cx, useOutsideClose } from "./ui";
@@ -21,6 +31,7 @@ import {
   LogoutIcon,
   Logo,
   MenuIcon,
+  SidebarIcon,
   SlidesIcon,
   UpDownIcon,
   UserIcon,
@@ -138,7 +149,7 @@ function AccountButton({ compact }: { compact?: boolean }) {
   return (
     <div ref={ref} className="relative">
       {open && (
-        <div className={cx("absolute bottom-full z-40 mb-2", compact ? "left-0 w-[280px]" : "left-0 right-0")}>
+        <div className={cx("absolute bottom-full z-40 mb-2", compact ? "left-0 w-[280px]" : "left-0 right-0 collapsed:right-auto collapsed:w-[280px]")}>
           <AccountMenu onNavigate={close} />
         </div>
       )}
@@ -150,18 +161,18 @@ function AccountButton({ compact }: { compact?: boolean }) {
         onClick={() => setOpen((o) => !o)}
         className={cx(
           "flex items-center rounded-[10px] text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
-          compact ? "h-11 w-11 justify-center rounded-full" : "w-full gap-2.5 p-2",
+          compact ? "h-11 w-11 justify-center rounded-full" : "w-full gap-2.5 overflow-hidden p-2 transition-[padding] duration-200 collapsed:p-1 motion-reduce:transition-none",
           open ? "bg-fc-chip" : "hover:bg-fc-chip"
         )}
       >
         <Avatar initial={name.charAt(0)} size={32} />
         {!compact && (
           <>
-            <span className="flex min-w-0 flex-1 flex-col">
+            <span className={cx("flex min-w-0 flex-1 flex-col", FADE)}>
               <span className="truncate text-sm font-medium text-fc-ink">{name}</span>
               <span className="truncate text-xs text-fc-muted">{user?.email || " "}</span>
             </span>
-            <UpDownIcon size={16} className="text-fc-label" />
+            <UpDownIcon size={16} className={cx("shrink-0 text-fc-label", FADE)} />
           </>
         )}
       </button>
@@ -169,22 +180,78 @@ function AccountButton({ compact }: { compact?: boolean }) {
   );
 }
 
+// Text that fades out while the sidebar collapses to icons (lg and up only).
+const FADE = "transition-opacity duration-200 collapsed:opacity-0 motion-reduce:transition-none";
+const NAV_TOOLTIP = "nav-tooltip";
+const SIDEBAR_TOOLTIP = "sidebar-tooltip";
+const tooltipCls = "!z-[60] !rounded-lg !bg-fc-ink !px-2.5 !py-1.5 !text-xs !font-medium !text-white !shadow-fc-pop";
+
 function Brand() {
   return (
-    <Link href={routes.library} className="flex h-10 items-center gap-2.5 px-2 text-fc-ink no-underline">
-      <Logo height={24} />
-      <span className="text-xl font-bold tracking-[-0.02em]">Feectory</span>
+    // Collapsed, pl-3 puts the 15px-wide logo on the rail's center line.
+    <Link
+      href={routes.library}
+      className="flex h-10 items-center gap-2.5 overflow-hidden whitespace-nowrap px-2 text-fc-ink no-underline transition-[padding] duration-200 collapsed:pl-3 motion-reduce:transition-none"
+    >
+      <Logo height={24} className="shrink-0" />
+      <span className={cx("text-xl font-bold tracking-[-0.02em]", FADE)}>Feectory</span>
     </Link>
   );
 }
 
-function FullNav({ current, onNavigate }: { current: string; onNavigate?: () => void }) {
+const sidebarToggleCls =
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-fc-muted transition-colors hover:bg-fc-chip hover:text-fc-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent";
+
+interface FullNavProps {
+  current: string;
+  onNavigate?: () => void;
+  /** Desktop only: shows the collapse/expand button. Omitted in the phone drawer. */
+  onToggle?: () => void;
+  collapsed?: boolean;
+}
+
+function FullNav({ current, onNavigate, onToggle, collapsed = false }: FullNavProps) {
+  // Collapsed, the labels are hidden, so each item gets a tooltip instead. The
+  // desktop nav always carries the anchors; its tooltip is hidden while open.
+  const tip = (content: string) => (onToggle ? { "data-tooltip-id": SIDEBAR_TOOLTIP, "data-tooltip-content": content } : {});
+  const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
   return (
-    <nav aria-label="Main" className="flex h-full min-h-[560px] flex-col overflow-y-auto px-4 pb-5 pt-6">
+    <nav aria-label="Main" className="relative flex h-full min-h-[560px] flex-col overflow-y-auto px-4 pb-5 pt-6 collapsed:overflow-visible">
       <Brand />
+      {onToggle && (
+        <button
+          type="button"
+          aria-label={toggleLabel}
+          aria-expanded={!collapsed}
+          onClick={onToggle}
+          {...tip(toggleLabel)}
+          // Sits beside the logo when open and glides under it when collapsed.
+          className={cx(
+            sidebarToggleCls,
+            "absolute left-[calc(var(--sidebar-w,260px)_-_52px)] top-[26px] transition-[left,top,background-color,color] duration-200 collapsed:left-[18px] collapsed:top-[72px] motion-reduce:transition-none [[data-sidebar-resizing]_&]:transition-none"
+          )}
+        >
+          <SidebarIcon size={18} />
+        </button>
+      )}
       {NAV.map((group, gi) => (
-        <div key={group.section} className={cx("flex flex-col gap-0.5", gi === 0 ? "mt-8" : "mt-6")}>
-          <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-fc-label">{group.section}</div>
+        <div
+          key={group.section}
+          // Collapsed, the first section moves down to leave room for the expand button and its divider.
+          className={cx("flex flex-col gap-0.5", gi === 0 ? "mt-8 transition-[margin] duration-200 collapsed:mt-[52px] motion-reduce:transition-none" : "mt-6")}
+        >
+          <div className="relative">
+            <div className={cx("overflow-hidden whitespace-nowrap px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-fc-label", FADE)}>{group.section}</div>
+            {/* Collapsed, a divider takes the title's place: under the expand button
+                for the first section, midway between sections for the rest. */}
+            <div
+              aria-hidden="true"
+              className={cx(
+                "pointer-events-none absolute inset-x-0 h-px bg-fc-line opacity-0 transition-opacity duration-200 collapsed:opacity-100 motion-reduce:transition-none",
+                gi === 0 ? "top-2" : "top-0"
+              )}
+            />
+          </div>
           {group.items.map(({ id, label, href, Icon }) => {
             const on = id === current;
             return (
@@ -193,13 +260,14 @@ function FullNav({ current, onNavigate }: { current: string; onNavigate?: () => 
                 href={href}
                 onClick={onNavigate}
                 aria-current={on ? "page" : undefined}
+                {...tip(label)}
                 className={cx(
-                  "flex h-10 items-center gap-3 rounded-[10px] px-3 text-sm font-medium no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+                  "flex h-10 items-center gap-3 overflow-hidden whitespace-nowrap rounded-[10px] px-3 text-sm font-medium no-underline transition-[color,background-color,padding] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent collapsed:px-[11px] motion-reduce:transition-none",
                   on ? "bg-fc-accent-tint text-fc-accent-ink" : "text-fc-ink-2 hover:bg-fc-chip hover:text-fc-ink"
                 )}
               >
-                <Icon size={18} />
-                {label}
+                <Icon size={18} className="shrink-0" />
+                <span className={FADE}>{label}</span>
               </Link>
             );
           })}
@@ -212,6 +280,7 @@ function FullNav({ current, onNavigate }: { current: string; onNavigate?: () => 
   );
 }
 
+// The tablet layout (md to lg): icons only, always.
 function RailNav({ current }: { current: string }) {
   return (
     <nav aria-label="Main" className="flex h-full min-h-[560px] flex-col items-center gap-1 px-3 pb-5 pt-6">
@@ -229,7 +298,8 @@ function RailNav({ current }: { current: string }) {
                 key={id}
                 href={href}
                 aria-label={label}
-                title={label}
+                data-tooltip-id={NAV_TOOLTIP}
+                data-tooltip-content={label}
                 aria-current={on ? "page" : undefined}
                 className={cx(
                   "flex h-11 w-11 items-center justify-center rounded-[10px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
@@ -246,6 +316,92 @@ function RailNav({ current }: { current: string }) {
         <AccountButton compact />
       </div>
     </nav>
+  );
+}
+
+const RESIZE_STEP = 16;
+
+function setResizing(on: boolean) {
+  const root = document.documentElement;
+  if (on) root.setAttribute("data-sidebar-resizing", "");
+  else root.removeAttribute("data-sidebar-resizing");
+  document.body.style.cursor = on ? "col-resize" : "";
+  document.body.style.userSelect = on ? "none" : "";
+}
+
+// Drag the open sidebar's right edge to resize it, between SIDEBAR_MIN_WIDTH and
+// SIDEBAR_MAX_WIDTH. Arrow keys work too; double-click resets the default width.
+function ResizeHandle() {
+  const [width, setWidth] = useState(SIDEBAR_DEFAULT_WIDTH);
+  const drag = useRef<{ startX: number; startWidth: number } | null>(null);
+  useEffect(() => setWidth(readSidebarWidth()), []);
+
+  const resize = (next: number, persist: boolean) => setWidth(applySidebarWidth(next, persist));
+  const end = (e: ReactPointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    setResizing(false);
+    resize(d.startWidth + e.clientX - d.startX, true);
+  };
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize sidebar"
+      aria-valuemin={SIDEBAR_MIN_WIDTH}
+      aria-valuemax={SIDEBAR_MAX_WIDTH}
+      aria-valuenow={width}
+      tabIndex={0}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { startX: e.clientX, startWidth: width };
+        setResizing(true);
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (d) resize(d.startWidth + e.clientX - d.startX, false);
+      }}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onDoubleClick={() => resize(SIDEBAR_DEFAULT_WIDTH, true)}
+      onKeyDown={(e) => {
+        const step = e.shiftKey ? RESIZE_STEP * 3 : RESIZE_STEP;
+        const next =
+          e.key === "ArrowLeft" ? width - step
+          : e.key === "ArrowRight" ? width + step
+          : e.key === "Home" ? SIDEBAR_MIN_WIDTH
+          : e.key === "End" ? SIDEBAR_MAX_WIDTH
+          : null;
+        if (next === null) return;
+        e.preventDefault();
+        resize(next, true);
+      }}
+      className="group/handle absolute inset-y-0 -right-1.5 z-10 w-3 cursor-col-resize touch-none focus-visible:outline-none"
+    >
+      {/* The edge line lights up on hover and while dragging. */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition-colors group-hover/handle:bg-fc-accent-line group-focus-visible/handle:bg-fc-accent [[data-sidebar-resizing]_&]:bg-fc-accent"
+      />
+      {/* The grip shows when the pointer is over the sidebar. */}
+      <span
+        aria-hidden="true"
+        className="absolute left-1/2 top-1/2 flex h-7 w-3.5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-fc-line bg-white text-fc-label opacity-0 shadow-[0_1px_3px_rgba(23,23,40,0.08)] transition-opacity group-hover/sidebar:opacity-100 group-hover/handle:text-fc-accent group-focus-visible/handle:opacity-100 [[data-sidebar-resizing]_&]:text-fc-accent [[data-sidebar-resizing]_&]:opacity-100"
+      >
+        <svg width="6" height="14" viewBox="0 0 6 14" fill="currentColor" aria-hidden="true" focusable="false">
+          <circle cx="1.5" cy="3" r="1" />
+          <circle cx="4.5" cy="3" r="1" />
+          <circle cx="1.5" cy="7" r="1" />
+          <circle cx="4.5" cy="7" r="1" />
+          <circle cx="1.5" cy="11" r="1" />
+          <circle cx="4.5" cy="11" r="1" />
+        </svg>
+      </span>
+    </div>
   );
 }
 
@@ -306,6 +462,21 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => setDrawer(false), [pathname]);
 
+  // The early script in the root layout already applied the saved choice on a
+  // full load; this also covers arriving here by client-side navigation.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    const saved = readSidebarCollapsed();
+    applySidebarCollapsed(saved);
+    setCollapsed(saved);
+  }, []);
+  const toggleSidebar = useCallback(() => {
+    setCollapsed((was) => {
+      applySidebarCollapsed(!was);
+      return !was;
+    });
+  }, []);
+
   // ⌘, / Ctrl+, opens settings, as shown in the account menu.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -322,18 +493,25 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <ShellContext.Provider value={{ openDrawer: () => setDrawer(true) }}>
       <div className="flex min-h-screen bg-white text-fc-ink">
         {/* Fixed, not sticky: the global overflow-x on html/body would break sticky here. */}
-        <aside className="fixed inset-y-0 left-0 z-30 hidden border-r border-fc-line bg-fc-side md:block md:w-[72px] lg:w-[260px]">
+        {/* Below lg the sidebar is the icon rail. On lg and up it's the full nav at
+            the user's width (--sidebar-w), which narrows to icons when collapsed. */}
+        <aside className="group/sidebar fixed inset-y-0 left-0 z-30 hidden border-r border-fc-line bg-fc-side transition-[width] duration-200 ease-out motion-reduce:transition-none md:block md:w-[72px] lg:w-[var(--sidebar-w,260px)] collapsed:w-[72px] [[data-sidebar-resizing]_&]:transition-none">
           <div className="hidden h-full lg:block">
-            <FullNav current={current} />
+            <FullNav current={current} onToggle={toggleSidebar} collapsed={collapsed} />
           </div>
           <div className="h-full lg:hidden">
             <RailNav current={current} />
           </div>
+          <div className="hidden lg:block collapsed:hidden">
+            <ResizeHandle />
+          </div>
         </aside>
-        <main className="flex min-w-0 flex-1 flex-col md:pl-[72px] lg:pl-[260px]">{children}</main>
+        <main className="flex min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-out motion-reduce:transition-none md:pl-[72px] lg:pl-[var(--sidebar-w,260px)] collapsed:pl-[72px] [[data-sidebar-resizing]_&]:transition-none">{children}</main>
       </div>
       <MobileTabBar current={current} />
       <MobileDrawer open={drawer} onClose={() => setDrawer(false)} current={current} />
+      <Tooltip id={NAV_TOOLTIP} place="right" offset={14} delayShow={150} noArrow opacity={1} className={tooltipCls} />
+      <Tooltip id={SIDEBAR_TOOLTIP} hidden={!collapsed} place="right" offset={14} delayShow={150} noArrow opacity={1} className={tooltipCls} />
     </ShellContext.Provider>
   );
 }
