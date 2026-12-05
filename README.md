@@ -7,13 +7,12 @@
 <h1 align="center">Feectory</h1>
 
 <p align="center">
-  <strong>See how top consumer apps market themselves, then create your own content from what works, with your own AI agents.</strong>
+  <strong>The open-source, agentic content tool for app marketing</strong>
 </p>
 
 <p align="center">
-  A curated library of real ads and organic posts from TikTok, Instagram, Meta and YouTube, organised by app and explained,
-  with a workspace to save examples, plan projects and pick hooks. Then bring the AI you already pay for, like Claude or Codex,
-  to turn those references into briefs, scripts and captions for your app.
+  Study the ads and organic posts going viral for top consumer apps on TikTok, Instagram, Meta and YouTube, each one broken down so you see why it works.
+  Save the hooks and formats you like, plan around them, and let the AI you already pay for, like Claude or Codex, turn them into your app's next viral post.
 </p>
 
 <p align="center">
