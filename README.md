@@ -100,6 +100,12 @@ Any service that implements these two endpoints can feed the app. Both take `Aut
 
 The app refreshes the catalog every 60 seconds and drops malformed entries instead of failing.
 
+### Curating in `/admin`
+
+With `CATALOG_ADMIN_KEY` set, people listed in `ADMIN_EMAILS` get an `/admin` section to add apps and items, upload videos, write the "why it works" breakdown, publish, and remove content (one item, or everything from an app or advertiser), with every change in an audit log. Everyone else gets a 404, and every server action checks again.
+
+`/admin` talks to the Data API's admin endpoints (`/admin/v1/*`) with the admin key and the signed-in admin's email. Videos go from the browser straight to the Data API through short-lived signed upload links, so they never pass through the app's server. Without `CATALOG_ADMIN_KEY`, `/admin` doesn't exist. The endpoints `/admin` uses are typed in `libs/admin/types.ts`.
+
 ## 🚀 Run it yourself
 
 You need Node 24 (see `.nvmrc`), pnpm and a [Supabase](https://supabase.com) project.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { hasPilotAccess } from "@/libs/pilot-access";
+import { hasPilotAccess, isAdmin } from "@/libs/pilot-access";
 
 const saved = { pilot: process.env.PILOT_EMAILS, admin: process.env.ADMIN_EMAILS };
 
@@ -45,4 +45,11 @@ test("lets nobody in when no lists are configured", () => {
   delete process.env.PILOT_EMAILS;
   delete process.env.ADMIN_EMAILS;
   assert.equal(hasPilotAccess({ email: "pilot@example.com" }), false);
+});
+
+test("only ADMIN_EMAILS are admins, ignoring case", () => {
+  assert.equal(isAdmin({ email: "Admin@Example.com" }), true);
+  assert.equal(isAdmin({ email: "pilot@example.com" }), false);
+  assert.equal(isAdmin({ email: null }), false);
+  assert.equal(isAdmin(null), false);
 });

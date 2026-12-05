@@ -56,5 +56,11 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     if (!hasPilotAccess(user)) return redirectTo(request, "/access-pending", supabaseResponse);
   }
 
+  // /admin checks admin rights itself (and 404s for everyone else); signed-out
+  // visitors go to sign-in first.
+  if ((request.nextUrl.pathname === "/admin" || request.nextUrl.pathname.startsWith("/admin/")) && !user) {
+    return redirectTo(request, "/signin", supabaseResponse);
+  }
+
   return supabaseResponse;
 }
