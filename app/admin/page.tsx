@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buttonClass, inputClass } from "@/components/dashboard/ui";
+import { buttonClass, inputClass } from "@/components/dashboard/styles";
 import { PlusIcon } from "@/components/dashboard/icons";
 import { AdminPage, Notice, StatusBadge, formatWhen, selectClass } from "@/components/admin/parts";
 import { AdminApiError } from "@/libs/admin/client";

@@ -1,7 +1,7 @@
 // Small shared pieces for the /admin pages.
 
 import type { ReactNode } from "react";
-import { cx } from "@/components/dashboard/ui";
+import { cx } from "@/components/dashboard/styles";
 import type { LicensingStatus, Status } from "@/libs/admin/types";
 
 const STATUS_STYLES: Record<Status, string> = {

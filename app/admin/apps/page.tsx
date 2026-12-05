@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { AppBadge, buttonClass } from "@/components/dashboard/ui";
+import { buttonClass } from "@/components/dashboard/styles";
+import { AppBadge } from "@/components/dashboard/ui";
 import { PlusIcon } from "@/components/dashboard/icons";
 import { AdminPage, Notice, StatusBadge, formatWhen } from "@/components/admin/parts";
 import { AdminApiError } from "@/libs/admin/client";

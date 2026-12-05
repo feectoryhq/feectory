@@ -1,7 +1,7 @@
 import Link from "next/link";
 import AuditList from "@/components/admin/AuditList";
 import { AdminPage, Notice } from "@/components/admin/parts";
-import { buttonClass } from "@/components/dashboard/ui";
+import { buttonClass } from "@/components/dashboard/styles";
 import { AdminApiError } from "@/libs/admin/client";
 import { requireAdmin } from "@/libs/admin/session";
 
