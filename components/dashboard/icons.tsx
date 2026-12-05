@@ -60,6 +60,9 @@ export const ChevronRightIcon = (p: IconProps) => (
 export const ChevronLeftIcon = (p: IconProps) => (
   <Svg strokeWidth={2} {...p}><path d="M15 6l-6 6 6 6" /></Svg>
 );
+export const SidebarIcon = (p: IconProps) => (
+  <Svg {...p}><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M9.5 4.5v15" /></Svg>
+);
 export const UpDownIcon = (p: IconProps) => (
   <Svg strokeWidth={1.8} {...p}><path d="M8 9l4-4 4 4" /><path d="M8 15l4 4 4-4" /></Svg>
 );

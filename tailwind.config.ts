@@ -1,5 +1,6 @@
 import type { Config } from "tailwindcss";
 import daisyui from "daisyui";
+import plugin from "tailwindcss/plugin";
 
 const config: Config = {
   content: [
@@ -116,7 +117,12 @@ const config: Config = {
       },
     },
   },
-  plugins: [daisyui],
+  plugins: [
+    daisyui,
+    // `collapsed:` styles the dashboard sidebar when it's collapsed on wide screens
+    // (<html data-sidebar="collapsed">, see libs/dashboard/sidebar.ts).
+    plugin(({ addVariant }) => addVariant("collapsed", "@media (min-width: 1024px) { [data-sidebar=collapsed] & }")),
+  ],
   daisyui: {
     // Light and dark themes; pick one with data-theme on any element.
     themes: ["light", "dark"],
