@@ -20,8 +20,9 @@ The apps, ads, posts, slideshows and hooks are the **catalog**. The app reads it
 
 - `demo` (default): the fictional catalog in `libs/catalog/demo/`.
 - `empty`: no content at all, useful for checking empty states.
+- `api`: a Data API that serves the catalog over HTTP (`libs/catalog/api.ts`), set with `CATALOG_API_URL` and `CATALOG_API_KEY`. Feectory's hosted version uses its private Data API this way; any service that implements the same endpoints works.
 
-Feectory's hosted version plugs its private Data API in as another provider (`libs/catalog/providers.ts`).
+Items can carry media: a hosted file (video, thumbnail, poster) or a platform embed. Hosted files always go through `/api/media/<item>/<variant>`, which checks access and redirects to a short-lived signed link from the provider. Video needs a signed-in user with pilot access; thumbnails and posters are public so shared collections can show them. Demo items have no media and show a coloured card.
 
 ## Run locally
 

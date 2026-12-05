@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: SharedCollectionPageProps): P
 function SharedCard({ item }: { item: LibraryItem }) {
   return (
     <article className="flex w-full flex-col overflow-hidden rounded-[14px] border border-fc-line bg-white">
-      <VideoThumb item={item} captionClass="text-sm leading-5 sm:text-[17px] sm:leading-[23px]" />
+      <VideoThumb item={item} showPlay={false} captionClass="text-sm leading-5 sm:text-[17px] sm:leading-[23px]" />
       <div className="flex flex-col gap-2.5 px-3 pb-3 pt-3 sm:px-3.5 sm:pt-3.5">
         <div className="flex min-w-0 items-center gap-2">
           <AppBadge initial={item.initial} color={item.appColor} />
@@ -55,7 +55,18 @@ function SharedCard({ item }: { item: LibraryItem }) {
         <p className="m-0 truncate text-sm font-medium leading-5">“{item.hook}”</p>
         <span className="truncate text-xs text-fc-muted">
           {item.format} · {item.date}
+          {item.advertiser && ` · ${item.advertiser}`}
         </span>
+        {item.sourceUrl && (
+          <a
+            href={item.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="self-start text-xs font-medium text-fc-accent-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+          >
+            View original on {item.platform}
+          </a>
+        )}
       </div>
     </article>
   );

@@ -57,9 +57,9 @@ function AppCard({ app }: { app: TrackedApp }) {
         ))}
       </div>
       <div className="flex flex-wrap gap-1.5 border-t border-fc-line-soft pt-3.5">
-        <Tag>{app.counts.ads} ads</Tag>
+        <Tag>{app.counts.ads} {app.counts.ads === 1 ? "ad" : "ads"}</Tag>
         <Tag>{app.counts.organic} organic</Tag>
-        <Tag>{app.counts.slideshows} slideshows</Tag>
+        <Tag>{app.counts.slideshows} {app.counts.slideshows === 1 ? "slideshow" : "slideshows"}</Tag>
       </div>
     </article>
   );
@@ -172,6 +172,10 @@ export default function AppsView() {
         ) : tab === "Following" ? (
           <EmptyState icon={<AppsIcon size={26} strokeWidth={1.6} />} title="You’re not following any apps yet" action={<Button onClick={() => setTab("All")}>Browse all apps</Button>}>
             Follow an app to keep its newest ads and posts one click away.
+          </EmptyState>
+        ) : tab === "All" ? (
+          <EmptyState icon={<AppsIcon size={26} strokeWidth={1.6} />} title="No apps yet" action={<Button onClick={() => setSuggestOpen(true)}>Suggest an app</Button>}>
+            We’re adding apps. Tell us which one you want to study.
           </EmptyState>
         ) : (
           <EmptyState icon={<AppsIcon size={26} strokeWidth={1.6} />} title={`No ${tab.toLowerCase()} apps yet`} action={<Button onClick={() => setSuggestOpen(true)}>Suggest an app</Button>}>

@@ -15,7 +15,7 @@ import { useCatalog } from "../CatalogContext";
 import { Button, EmptyState, SectionLabel, Skeleton, Tag, Textarea, buttonClass, cx, useOutsideClose } from "../ui";
 import { BookmarkIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon, ExternalIcon, LibraryIcon, PlusIcon } from "../icons";
 import { FolderPlusIcon, MoreFilledIcon } from "./icons";
-import VideoPlayer, { usePlayback } from "./VideoPlayer";
+import VideoPlayer, { usePlayback, useVideoPlayback } from "./VideoPlayer";
 import UseInProjectMenu from "./UseInProjectMenu";
 
 // Pasted links whose platform wasn't recognised ("Link") have no fallback.
@@ -39,9 +39,12 @@ interface SavedNote {
 
 type SavePlacement = "header" | "bar";
 
+/** Formats a YYYY-MM-DD day (or the day of a full ISO timestamp); empty if it isn't a date. */
 function formatCollected(iso: string): string {
-  if (!iso) return "";
-  return new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const day = /^\d{4}-\d{2}-\d{2}/.exec(iso)?.[0];
+  const date = day ? new Date(`${day}T00:00:00Z`) : null;
+  if (!date || Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 function originalUrl(item: LibraryItem): string | null {
@@ -260,7 +263,12 @@ function AdDetail({ item }: { item: LibraryItem }) {
   const { itemNotes, appNotes, getApp } = useCatalog();
   const detail = useMemo(() => buildAdDetail(item, itemNotes[item.id]), [item, itemNotes]);
   const showBreakdown = hasBreakdown(detail);
-  const playback = usePlayback(detail.duration);
+  const hosted = item.media?.type === "hosted";
+  const [video, setVideo] = useState<HTMLVideoElement | null>(null);
+  const simulated = usePlayback(detail.duration);
+  const real = useVideoPlayback(video, detail.duration);
+  const playback = hosted ? real : simulated;
+  const duration = hosted ? real.duration : detail.duration;
   const [saveOpen, setSaveOpen] = useState<SavePlacement | null>(null);
   const [copied, setCopied] = useState(false);
   const closeSave = useCallback(() => setSaveOpen(null), []);
@@ -353,8 +361,9 @@ function AdDetail({ item }: { item: LibraryItem }) {
         <div className="flex flex-col gap-[22px] md:flex-row md:flex-wrap md:items-start md:gap-10">
           {/* Player */}
           <div className="flex min-w-0 flex-col gap-3 md:min-w-[280px] md:flex-[0_1_400px]">
-            <VideoPlayer item={item} duration={detail.duration} playback={playback} subtitle={subtitle} />
+            <VideoPlayer item={item} duration={duration} playback={playback} subtitle={subtitle} videoRef={setVideo} />
             <p className="m-0 hidden text-xs text-fc-muted md:block">
+              {item.advertiser && `By ${item.advertiser} · `}
               Collected {formatCollected(item.publishedAt)}
               {detail.specs && ` · ${detail.specs}`}
             </p>
@@ -396,7 +405,7 @@ function AdDetail({ item }: { item: LibraryItem }) {
                 <span className="flex flex-wrap gap-2">
                   <Tag>{item.platform}</Tag>
                   <Tag>{item.format}</Tag>
-                  <Tag className="hidden md:inline-flex">{item.duration}</Tag>
+                  {item.duration && <Tag className="hidden md:inline-flex">{item.duration}</Tag>}
                 </span>
               </div>
 
@@ -471,7 +480,7 @@ function AdDetail({ item }: { item: LibraryItem }) {
                     </h2>
                     <span className="hidden text-xs text-fc-muted md:inline">{detail.slides ? `${detail.slides} slides` : `${detail.duration} seconds`}</span>
                   </div>
-                  <Timeline segments={detail.segments} duration={detail.duration} time={playback.time} onSeek={playback.seek} />
+                  <Timeline segments={detail.segments} duration={duration} time={playback.time} onSeek={playback.seek} />
                 </section>
               </>
             )}

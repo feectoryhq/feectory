@@ -7,7 +7,11 @@ import { resolveCatalogProvider } from "./providers";
 import type { Catalog, CatalogProvider } from "./types";
 
 export function getCatalogProvider(): CatalogProvider {
-  return resolveCatalogProvider(process.env.CATALOG_PROVIDER);
+  return resolveCatalogProvider({
+    CATALOG_PROVIDER: process.env.CATALOG_PROVIDER,
+    CATALOG_API_URL: process.env.CATALOG_API_URL,
+    CATALOG_API_KEY: process.env.CATALOG_API_KEY,
+  });
 }
 
 /** The published catalog, read once per request or build. */
