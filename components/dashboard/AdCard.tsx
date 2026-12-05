@@ -62,7 +62,9 @@ export function VideoThumb({ item, ratio = "4 / 5", showKind = true, showPlay = 
           <PlayIcon size={18} />
         </span>
       )}
-      <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/55 px-[7px] py-[3px] text-[11px] font-semibold tabular-nums text-white">{item.duration}</span>
+      {item.duration && (
+        <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/55 px-[7px] py-[3px] text-[11px] font-semibold tabular-nums text-white">{item.duration}</span>
+      )}
     </div>
   );
 }

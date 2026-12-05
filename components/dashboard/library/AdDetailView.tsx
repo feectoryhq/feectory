@@ -39,9 +39,12 @@ interface SavedNote {
 
 type SavePlacement = "header" | "bar";
 
+/** Formats a YYYY-MM-DD day (or the day of a full ISO timestamp); empty if it isn't a date. */
 function formatCollected(iso: string): string {
-  if (!iso) return "";
-  return new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const day = /^\d{4}-\d{2}-\d{2}/.exec(iso)?.[0];
+  const date = day ? new Date(`${day}T00:00:00Z`) : null;
+  if (!date || Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 function originalUrl(item: LibraryItem): string | null {
@@ -402,7 +405,7 @@ function AdDetail({ item }: { item: LibraryItem }) {
                 <span className="flex flex-wrap gap-2">
                   <Tag>{item.platform}</Tag>
                   <Tag>{item.format}</Tag>
-                  <Tag className="hidden md:inline-flex">{item.duration}</Tag>
+                  {item.duration && <Tag className="hidden md:inline-flex">{item.duration}</Tag>}
                 </span>
               </div>
 

@@ -57,9 +57,9 @@ function AppCard({ app }: { app: TrackedApp }) {
         ))}
       </div>
       <div className="flex flex-wrap gap-1.5 border-t border-fc-line-soft pt-3.5">
-        <Tag>{app.counts.ads} ads</Tag>
+        <Tag>{app.counts.ads} {app.counts.ads === 1 ? "ad" : "ads"}</Tag>
         <Tag>{app.counts.organic} organic</Tag>
-        <Tag>{app.counts.slideshows} slideshows</Tag>
+        <Tag>{app.counts.slideshows} {app.counts.slideshows === 1 ? "slideshow" : "slideshows"}</Tag>
       </div>
     </article>
   );
