@@ -1,30 +1,107 @@
-# Feectory
+<p align="center">
+  <a href="https://feectory.com" target="_blank">
+    <img alt="Feectory logo" src="public/logo.svg" height="72" />
+  </a>
+</p>
 
-Feectory is a curated library of how consumer apps market themselves: real ads and organic posts from TikTok, Instagram, Meta and YouTube, organised by app and explained, so app marketers can study and reuse what works. Around the library, Feectory gives you tools to plan your own content.
+<h1 align="center">Feectory</h1>
 
-This repository is the open-source Feectory app. The curated catalog behind [feectory.com](https://feectory.com) is maintained separately by the Feectory team. When you run this code yourself, the library shows **fictional demo data**, so everything works without access to it.
+<p align="center">
+  <strong>See how top consumer apps market themselves, then create your own content from what works, with your own AI agents.</strong>
+</p>
 
-## What's in the app
+<p align="center">
+  A curated library of real ads and organic posts from TikTok, Instagram, Meta and YouTube, organised by app and explained,
+  with a workspace to save examples, plan projects and pick hooks. Then bring the AI you already pay for, like Claude or Codex,
+  to turn those references into briefs, scripts and captions for your app.
+</p>
 
-The workspace lives at `/dashboard`:
+<p align="center">
+  <a href="https://github.com/feectoryhq/feectory/actions/workflows/checks.yml"><img alt="Checks" src="https://github.com/feectoryhq/feectory/actions/workflows/checks.yml/badge.svg" /></a>
+  <a href="LICENSE"><img alt="Licence: AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-5B5BD6.svg" /></a>
+  <img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15-17171C.svg?logo=nextdotjs" />
+  <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6.svg?logo=typescript&logoColor=white" />
+</p>
 
-- **Discover:** Library (ads and organic posts), Apps (browse and follow apps by category), Collections (save and share groups of examples).
-- **Create:** Projects (a brief plus the examples you're using as references), Hooks and Slideshows.
-- **Settings:** profile, connections and billing (several parts are still marked "coming soon").
+<p align="center">
+  <a href="https://feectory.com"><strong>Website</strong></a>
+  ·
+  <a href="https://feectory.com/#waitlist"><strong>Join the waitlist</strong></a>
+  ·
+  <a href="#-run-it-yourself"><strong>Run it yourself</strong></a>
+  ·
+  <a href="CONTRIBUTING.md"><strong>Contribute</strong></a>
+</p>
 
-Saves, collections, projects and followed apps are stored per user in Supabase, with row-level security limiting every row to its owner.
+<p align="center"><strong>Studies content from</strong></p>
+<p align="center">
+  <img alt="TikTok" src="https://cdn.simpleicons.org/tiktok" width="28" />&nbsp;&nbsp;
+  <img alt="Instagram" src="https://cdn.simpleicons.org/instagram" width="28" />&nbsp;&nbsp;
+  <img alt="Meta" src="https://cdn.simpleicons.org/meta" width="28" />&nbsp;&nbsp;
+  <img alt="YouTube" src="https://cdn.simpleicons.org/youtube" width="28" />
+</p>
 
-### Where the library content comes from
+<br />
 
-The apps, ads, posts, slideshows and hooks are the **catalog**. The app reads it only through a `CatalogProvider` (`libs/catalog/types.ts`), loaded once on the server by the dashboard layout. `CATALOG_PROVIDER` picks the source:
+## ✨ Features
+
+| | What you can do |
+|---|---|
+| **📚 Library** | Ads and organic posts in one feed. Filter by platform, format, app and collection; open any item to play it, read why it works and step through its structure. |
+| **🧩 Apps** | Browse apps by category, follow the ones you compete with, and see every ad, organic post and slideshow each one runs. |
+| **🔖 Collections** | Save examples into collections and share them with a read-only link. |
+| **📁 Projects** | Start from a brief and keep the examples you're using as references next to it. |
+| **⚡ Hooks** | Short openers, 3 to 5 seconds, to pick from and stitch onto your own app demo. |
+| **🖼️ Slideshows** | Photo carousels, slide by slide, to study their pacing. |
+| **🤖 Your AI agents** *(coming soon)* | Connect Claude or Codex with your own subscription, through an MCP server, so your agent can search your library and collections and draft briefs, scripts and captions from your saved references. |
+
+Saves, collections, projects and followed apps are stored per user, with row-level security limiting every row to its owner.
+
+## ☁️ Feectory hosted vs. self-hosted
+
+This repository is the Feectory app itself. What isn't open is the curated catalog behind [feectory.com](https://feectory.com) and the tools used to build it.
+
+| | **Feectory hosted** | **Self-hosted (this repo)** |
+|---|---|---|
+| **Library content** | The curated catalog of real ads and organic posts, maintained by the Feectory team | Fictional demo data out of the box, or your own catalog through a [Data API](#bring-your-own-catalog) |
+| **Media** | Hosted video, thumbnails and platform embeds | Whatever your Data API serves; demo items show coloured cards |
+| **Access** | Invite-only pilot; [join the waitlist](https://feectory.com/#waitlist) | Anyone you list in `PILOT_EMAILS` or `ADMIN_EMAILS` |
+| **Accounts and data** | Hosted by Feectory | Your own Supabase project; your data stays with you |
+| **Updates** | Automatic | Pull new versions and apply migrations yourself |
+| **Cost** | See [feectory.com](https://feectory.com) | Free (AGPL-3.0); you pay for your own hosting and Supabase |
+| **Source code** | This repository | Fork and change it freely under the AGPL |
+
+## 🧱 How it fits together
+
+```mermaid
+flowchart LR
+  user([Browser]) --> app["Feectory app<br/>Next.js"]
+  app -- "sign-in, saves, collections, projects" --> supabase[("Supabase<br/>Auth + Postgres")]
+  app -- "CATALOG_PROVIDER" --> catalog{Catalog}
+  catalog -- demo --> demo["Fictional demo data<br/>libs/catalog/demo"]
+  catalog -- api --> api["Data API<br/>Feectory's or your own"]
+```
+
+The app reads library content only through a `CatalogProvider` (`libs/catalog/types.ts`), loaded once on the server by the dashboard layout. `CATALOG_PROVIDER` picks the source:
 
 - `demo` (default): the fictional catalog in `libs/catalog/demo/`.
 - `empty`: no content at all, useful for checking empty states.
-- `api`: a Data API that serves the catalog over HTTP (`libs/catalog/api.ts`), set with `CATALOG_API_URL` and `CATALOG_API_KEY`. Feectory's hosted version uses its private Data API this way; any service that implements the same endpoints works.
+- `api`: a Data API over HTTP (`libs/catalog/api.ts`), set with `CATALOG_API_URL` and `CATALOG_API_KEY`. The key is only used on the server.
 
-Items can carry media: a hosted file (video, thumbnail, poster) or a platform embed. Hosted files always go through `/api/media/<item>/<variant>`, which checks access and redirects to a short-lived signed link from the provider. Video needs a signed-in user with pilot access; thumbnails and posters are public so shared collections can show them. Demo items have no media and show a coloured card.
+Hosted media always goes through `/api/media/<item>/<variant>`, which checks access and redirects to a short-lived signed link from the provider. Video needs a signed-in user with pilot access; thumbnails and posters are public so shared collections can show them.
 
-## Run locally
+### Bring your own catalog
+
+Any service that implements these two endpoints can feed the app. Both take `Authorization: Bearer <CATALOG_API_KEY>`.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /v1/catalog` | `{ "version": 1, "apps": [], "appGroups": [], "items": [], "slideshows": [], "hooks": [], "appNotes": {}, "itemNotes": {} }`, shaped like the `Catalog` type in `libs/catalog/types.ts` |
+| `GET /v1/media/<itemId>/<video\|thumb\|poster>` | `{ "url": "…", "expiresAt": "<ISO date>" }`: a short-lived link on the API's own origin, or `404` |
+
+The app refreshes the catalog every 60 seconds and drops malformed entries instead of failing.
+
+## 🚀 Run it yourself
 
 You need Node 24 (see `.nvmrc`), pnpm and a [Supabase](https://supabase.com) project.
 
@@ -53,9 +130,16 @@ Open `/signin` to log in. Only addresses listed in `PILOT_EMAILS` or `ADMIN_EMAI
 3. For sign-in links, set the **Magic Link** email template link to `<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email">Sign in</a>`. If new users sign up through email, use the same link in **Confirm Signup** with `type=signup`.
 4. Google sign-in is optional: enable the Google provider in Supabase and set `NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED=true`.
 
-## Checks
+## 🛠️ Tech stack
 
-The codebase is strict TypeScript. CI runs typecheck, lint and tests with coverage on every pull request.
+- **Next.js 15** (App Router) and **React 19**, in strict **TypeScript**
+- **Tailwind CSS** for styling
+- **Supabase** for sign-in and Postgres, with row-level security
+- **node:test** and **c8** for tests and coverage
+
+## ✅ Checks
+
+CI runs typecheck, lint and tests with coverage on every pull request and on `main`.
 
 ```sh
 pnpm typecheck
@@ -64,10 +148,14 @@ pnpm test           # or pnpm test:coverage
 pnpm build
 ```
 
-## Contributing
+## 🎬 Content and takedowns
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems privately as described in [SECURITY.md](SECURITY.md).
+Every item in Feectory's hosted catalog keeps a link to the original post and names the advertiser. Video plays only for signed-in users; shared collections show a thumbnail and a link to the original instead. If you own content in the catalog and want it removed, contact us through the details in the [Terms](https://feectory.com/tos). A removed item leaves the app within a minute, and media links already handed out for it stop working right away.
 
-## Licence
+## 🤝 Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
+
+## 📄 Licence
 
 [GNU Affero General Public License v3.0](LICENSE). If you run a modified version of Feectory as a service, the AGPL requires you to make your changes available to its users under the same licence. "Feectory" and the Feectory logo are trademarks of the Feectory team and aren't covered by the code licence.
