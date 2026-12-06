@@ -23,8 +23,10 @@ export default function NotFound() {
       </header>
 
       <section className="flex flex-1 flex-col items-center justify-center px-6 pb-24 text-center">
-        <span className="mb-5 inline-flex h-7 items-center rounded-full bg-fc-accent-tint px-3 text-xs font-semibold tracking-[0.04em] text-fc-accent-ink">404</span>
-        <h1 className="m-0 text-[32px] font-semibold leading-10 tracking-[-0.02em] md:text-[44px] md:leading-[52px]">
+        <p aria-hidden="true" className="m-0 select-none bg-gradient-to-b from-fc-accent to-[#B9B9F0] bg-clip-text text-[128px] font-bold leading-none tracking-[-0.06em] text-transparent md:text-[200px]">
+          404
+        </p>
+        <h1 className="m-0 mt-4 text-[32px] font-semibold leading-10 tracking-[-0.02em] md:mt-6 md:text-[44px] md:leading-[52px]">
           This page <span className="font-accent text-[40px] font-normal italic tracking-[-0.01em] text-fc-accent md:text-[54px]">doesn&rsquo;t exist</span>
         </h1>
         <p className="m-0 mt-3 max-w-[440px] text-[15px] leading-[22px] text-fc-muted">
