@@ -26,27 +26,27 @@ interface FAQItemProps extends FAQ {
 const FAQS: FAQ[] = [
   {
     q: "What is Feectory?",
-    a: "Feectory is an AI growth agent for mobile apps. It researches your market and competitors, identifies relevant opportunities, and helps turn them into experiments. The question it’s built to answer: what should I test next?",
+    a: "An open-source, agentic content tool for app marketing. It’s a library of real ads and organic posts from consumer apps, each broken down so you can see why it works, plus collections and projects to plan your own content. Soon, your own AI agent will be able to use it too.",
   },
   {
-    q: "How do I get started?",
-    a: "Join the waitlist for access when the growth agent is ready. The planned starting point is simple: paste your App Store URL so Feectory can understand your app, positioning, and market.",
+    q: "Where does the content come from?",
+    a: "Our team picks public ads and posts from TikTok, Instagram, Meta and YouTube, and writes the breakdowns. Every example credits the company behind it and links to the original post. If you own something in the library and want it removed, email us and we’ll take it down.",
   },
   {
     q: "Who is it for?",
-    a: "Indie developers, mobile app founders, app marketers, and growth teams who want actionable research without spending their week stitching it together. The initial focus is apps on the Apple App Store.",
+    a: "Indie app developers, small app growth teams, and the agencies that work for them: anyone who makes content to grow a consumer app and wants to learn from what already works.",
   },
   {
-    q: "Will Feectory run experiments for me?",
-    a: "The initial focus is research, recommendations, and actionable experiment drafts: hypotheses, creative briefs, scripts, and metadata proposals. You review and run the tests. Automatic execution and learning from connected results are longer-term plans.",
+    q: "How will the AI agents work?",
+    a: "You’ll connect the AI you already pay for, like Claude or Codex, to Feectory. Your agent can then search the library and your collections, and draft briefs, scripts and captions from the examples you saved. This is coming soon and isn’t available yet.",
   },
   {
-    q: "Do I need to connect analytics or ad accounts?",
-    a: "The planned starting point only needs your public App Store URL. App Store Connect, RevenueCat, analytics, and advertising account integrations are future possibilities, not currently available connections.",
+    q: "Is it really open source?",
+    a: "Yes. The app is on GitHub under the AGPL-3.0 licence, and you can run it yourself with a sample library. The curated library of real examples is part of the hosted version at feectory.com.",
   },
   {
-    q: "When will it launch, and what will it cost?",
-    a: "The growth agent is in development. A launch date and pricing haven’t been announced. Join the waitlist to hear when early access opens. The product examples on this page are illustrative previews.",
+    q: "When can I use it, and what will it cost?",
+    a: "Feectory is in an invite-only early access. Join the waitlist and we’ll email you when there’s a spot. Pricing hasn’t been announced yet.",
   },
 ];
 
@@ -106,8 +106,8 @@ const FAQWaitlist = () => {
               Anything else?
             </h2>
             <p className="mt-4 max-w-[36ch] text-[15px] leading-[1.55] text-[#4B4B4F]">
-              Have a question about Feectory or the growth agent? Drop us a
-              line.
+              Have a question about Feectory, or want something taken down?
+              Drop us a line.
             </p>
             <a
               href="mailto:contact@feectory.com"

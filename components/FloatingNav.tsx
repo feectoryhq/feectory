@@ -38,16 +38,17 @@ const FloatingNav = () => {
         </Link>
         <div className="hidden items-center gap-7 text-[13px] text-[#4B4B4F] md:flex">
           <a href="#how-it-works">How it works</a>
-          <a href="#opportunities">Opportunities</a>
-          <a href="#experiment">Experiments</a>
+          <a href="#library">Library</a>
+          <a href="#agents">Agents</a>
+          <a href="https://github.com/feectoryhq/feectory">GitHub</a>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/signin" className="text-[13px] font-medium text-[#4B4B4F] hover:text-[#6066FA]">
+          <Link href="/signin" className="whitespace-nowrap text-[13px] font-medium text-[#4B4B4F] hover:text-[#6066FA]">
             Sign in
           </Link>
           <Link
             href="#top"
-            className="group inline-flex items-center gap-1.5 rounded-full bg-[#0B0B0C] px-4 py-2 text-[13.5px] font-medium text-white transition-transform hover:scale-[1.02]"
+            className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0B0B0C] px-4 py-2 text-[13.5px] font-medium text-white transition-transform hover:scale-[1.02]"
           >
             Join the waitlist
             <svg

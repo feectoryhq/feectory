@@ -37,44 +37,44 @@ const FooterWaitlist = () => {
           <div className="col-span-2 md:col-span-2">
             <Logo />
             <p className="mt-4 max-w-[34ch] text-[14px] leading-[1.55] text-[#4B4B4F]">
-              Your AI growth agent for mobile apps. Built in Madrid, for
-              builders everywhere.
+              The open-source, agentic content tool for app marketing. Built in
+              Madrid, for builders everywhere.
             </p>
           </div>
           {[
             {
               h: "Product",
-              l: ["How it works", "Opportunities", "Experiments"],
+              l: [
+                ["How it works", "#how-it-works"],
+                ["Library", "#library"],
+                ["Agents", "#agents"],
+                ["GitHub", "https://github.com/feectoryhq/feectory"],
+              ],
             },
-            { h: "Get in touch", l: ["Join the waitlist", "Email us"] },
-            { h: "Legal", l: ["Terms", "Privacy"] },
+            {
+              h: "Get in touch",
+              l: [
+                ["Join the waitlist", "#top"],
+                ["Email us", "mailto:contact@feectory.com"],
+              ],
+            },
+            {
+              h: "Legal",
+              l: [
+                ["Terms", "/tos"],
+                ["Privacy", "/privacy-policy"],
+              ],
+            },
           ].map((c) => (
             <div key={c.h}>
               <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#8A8A8E]">
                 {c.h}
               </div>
               <ul className="mt-3 space-y-2">
-                {c.l.map((item) => (
-                  <li key={item}>
-                    <Link
-                      href={
-                        item === "Terms"
-                          ? "/tos"
-                          : item === "Privacy"
-                            ? "/privacy-policy"
-                            : item === "How it works"
-                              ? "#how-it-works"
-                              : item === "Opportunities"
-                                ? "#opportunities"
-                                : item === "Experiments"
-                                  ? "#experiment"
-                                  : item === "Email us"
-                                    ? "mailto:contact@feectory.com"
-                                    : "#top"
-                      }
-                      className="text-[14px] text-[#4B4B4F] hover:text-[#0B0B0C]"
-                    >
-                      {item}
+                {c.l.map(([label, href]) => (
+                  <li key={label}>
+                    <Link href={href!} className="text-[14px] text-[#4B4B4F] hover:text-[#0B0B0C]">
+                      {label}
                     </Link>
                   </li>
                 ))}
@@ -89,7 +89,7 @@ const FooterWaitlist = () => {
           <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#8A8A8E]">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-[#6066FA]" />
-              Growth agent · In development
+              Early access · Invite only
             </span>
           </div>
         </div>

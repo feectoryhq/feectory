@@ -7,13 +7,13 @@ import FinalCTA from "@/components/FinalCTA";
 import FooterWaitlist from "@/components/FooterWaitlist";
 import ScrollReveal from "@/components/landing/ScrollReveal";
 import {
-  CompetitorWorld,
+  PlatformStrip,
   ProblemSection,
   HowItWorks,
-  Opportunities,
-  Experiment,
-  Intelligence,
-} from "@/components/landing/GrowthAgent";
+  Breakdowns,
+  AgentsSection,
+  Features,
+} from "@/components/landing/Sections";
 import { getSEOTags } from "@/libs/seo";
 import "./growth-landing.css";
 
@@ -26,9 +26,9 @@ const serif = Instrument_Serif({
 });
 
 export const metadata: Metadata = getSEOTags({
-  title: "Feectory — Your AI growth agent for mobile apps",
+  title: "Feectory — The open-source, agentic content tool for app marketing",
   canonicalUrlRelative: "/",
-  openGraph: { title: "Feectory — Your AI growth agent for mobile apps" },
+  openGraph: { title: "Feectory — The open-source, agentic content tool for app marketing" },
 });
 
 export default function Home() {
@@ -37,12 +37,12 @@ export default function Home() {
       <FloatingNav />
       <main>
         <HeroWaitlist />
-        <CompetitorWorld />
+        <PlatformStrip />
         <ProblemSection />
         <HowItWorks />
-        <Opportunities />
-        <Experiment />
-        <Intelligence />
+        <Breakdowns />
+        <AgentsSection />
+        <Features />
         <FAQWaitlist />
         <FinalCTA />
       </main>

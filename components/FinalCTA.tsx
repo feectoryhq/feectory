@@ -28,14 +28,14 @@ const FinalCTA = () => {
           <div className="relative mx-auto max-w-[920px] text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.16em] text-white/70">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#6066FA]" />
-              Your next move starts here
+              Your next post starts here
             </div>
             <h2 className="mx-auto mt-6 max-w-[20ch] text-balance text-[36px] font-bold leading-[1.02] tracking-[-0.035em] sm:text-[52px] md:text-[68px]">
-              Your next growth experiment is already out there.
+              Your app’s next viral post is already out there.
             </h2>
             <p className="mx-auto mt-6 max-w-[52ch] text-[15px] leading-[1.55] text-white/65 sm:text-[17px]">
-              Let Feectory find it. Get a growth agent that brings you the
-              research, the reasoning, and a plan to test.
+              Find it in the library, see why it works, and make it your
+              own.
             </p>
             <div className="mt-9 flex justify-center">
               <Link

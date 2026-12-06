@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, type FormEvent } from "react";
 import { toast } from "react-hot-toast";
-import { Container, AgentPreview } from "@/components/landing/GrowthAgent";
+import { Container, LibraryPreview } from "@/components/landing/Sections";
 
 const HeroWaitlist = () => {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -41,16 +41,16 @@ const HeroWaitlist = () => {
       <Container>
         <div className="hero-copy">
           <div className="hero-badge">
-            <span className="status-dot" /> Coming soon
+            <span className="status-dot" /> Early access · Invite only
           </div>
           <h1>
-            Your AI growth agent{" "}
+            The agentic content tool{" "}
             <br />
-            for <em>mobile apps.</em>
+            for <em>app marketing.</em>
           </h1>
           <p>
-            Feectory researches your market, watches your competitors, and turns
-            growth opportunities into experiments you can run.
+            Study the ads and posts working for consumer apps, see why each one
+            works, and turn the best ideas into your app&rsquo;s next post.
           </p>
           <form
             id="waitlist"
@@ -83,11 +83,11 @@ const HeroWaitlist = () => {
             <span aria-live="polite">
               {isDisabled
                 ? "We’ll email you when access is ready."
-                : "For indie builders and ambitious app teams."}
+                : "Open source. For indie app builders, growth teams and agencies."}
             </span>
           </div>
         </div>
-        <AgentPreview />
+        <LibraryPreview />
       </Container>
     </section>
   );
