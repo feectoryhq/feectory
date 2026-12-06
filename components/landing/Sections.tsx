@@ -347,7 +347,62 @@ export function Breakdowns() {
   );
 }
 
+const agents = [
+  {
+    name: "Claude",
+    logo: "/brands/claude.svg",
+    hook: "Seven nights asleep before midnight. One setting.",
+    script: "Face to camera in bed → a week of bedtimes on screen → turn on Wind-down → “Try it tonight.”",
+  },
+  {
+    name: "Codex",
+    logo: "/brands/openai.svg",
+    hook: "I fixed my sleep with one setting. Here’s week one.",
+    script: "Alarm at 7am, wide awake → rewind to 11pm → Wind-down dims the phone → “One setting. That’s it.”",
+  },
+] as const;
+
+const TYPE_MS = 38;
+const HOLD_MS = 2600;
+
+/** Types each agent's draft in turn: Claude, then Codex, then again. */
+function useDrafting() {
+  const [state, setState] = useState({ agent: 0, chars: agents[0].hook.length, live: false });
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let agent = 0;
+    let chars = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const full = agents[agent]!.hook.length;
+      if (chars < full) {
+        chars += 1;
+        setState({ agent, chars, live: true });
+        timer = setTimeout(tick, TYPE_MS);
+      } else {
+        timer = setTimeout(() => {
+          agent = (agent + 1) % agents.length;
+          chars = 0;
+          setState({ agent, chars, live: true });
+          timer = setTimeout(tick, 350);
+        }, HOLD_MS);
+      }
+    };
+    setState({ agent: 0, chars: 0, live: true });
+    timer = setTimeout(tick, 600);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return state;
+}
+
 export function AgentsSection() {
+  const { agent, chars, live } = useDrafting();
+  const current = agents[agent]!;
+  const typing = live && chars < current.hook.length;
+  const longest = agents.reduce((a, b) => (b.hook.length > a.length ? b.hook : a), "");
+
   return (
     <section id="agents" className="growth-section">
       <Container>
@@ -361,21 +416,52 @@ export function AgentsSection() {
           Connect the AI you already pay for, like Claude or Codex. It reads your saved examples and drafts the brief,
           script and captions. You choose what to post.
         </SectionHeader>
-        <div className="growth-card experiment-card">
-          <div className="experiment-card-header">
-            <span>Project · Wind-down feature launch</span>
-            <span className="draft-badge">Coming soon</span>
-          </div>
-          <h3>Drafted from a saved example</h3>
-          <blockquote>“Seven nights asleep before midnight. One setting.”</blockquote>
-          <div className="experiment-details">
-            <div>
-              <small className="card-label">References</small>
-              <p>Lumen, “I stopped scrolling at 2am”: the late-night confession hook and the delayed app reveal.</p>
+        <div className="agents-stage">
+          {agents.map((a, i) => (
+            <div key={a.name} className={`agent-float agent-float-${i} ${i === agent ? "is-active" : ""}`} aria-hidden="true">
+              <span className="agent-tile">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={a.logo} alt="" width={30} height={30} />
+              </span>
+              <span className="agent-name">{a.name}</span>
             </div>
-            <div>
-              <small className="card-label">20-second script</small>
-              <p>Face to camera in bed → week of bedtimes on screen → turn on Wind-down → “Try it tonight.”</p>
+          ))}
+          <span className="agent-spark agent-spark-0" aria-hidden="true">✳</span>
+          <span className="agent-spark agent-spark-1" aria-hidden="true">✦</span>
+          <span className="agent-spark agent-spark-2" aria-hidden="true">✳</span>
+
+          <div className="growth-card experiment-card">
+            <div className="experiment-card-header">
+              <span>Project · Wind-down feature launch</span>
+              <span className="draft-badge">Coming soon</span>
+            </div>
+            <div className="agent-status" key={current.name}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={current.logo} alt="" width={16} height={16} />
+              <span>
+                <strong>{current.name}</strong> {typing ? "is drafting" : "drafted this"}
+              </span>
+              {typing && <span className="agent-dots" aria-hidden="true"><i /><i /><i /></span>}
+            </div>
+            <h3>Drafted from a saved example</h3>
+            <blockquote className="agent-draft">
+              <span className="agent-draft-ghost" aria-hidden="true">“{longest}”</span>
+              <span className="agent-draft-text" aria-hidden="true">
+                “{current.hook.slice(0, chars)}
+                {chars >= current.hook.length && "”"}
+                {live && <span className={`agent-caret ${typing ? "" : "is-idle"}`} />}
+              </span>
+              <span className="sr-only">“{current.hook}”</span>
+            </blockquote>
+            <div className="experiment-details">
+              <div>
+                <small className="card-label">References</small>
+                <p>Lumen, “I stopped scrolling at 2am”: the late-night confession hook and the delayed app reveal.</p>
+              </div>
+              <div className="panel-fade" key={`script-${current.name}`}>
+                <small className="card-label">20-second script</small>
+                <p>{current.script}</p>
+              </div>
             </div>
           </div>
         </div>
