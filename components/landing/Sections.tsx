@@ -2,8 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-// Landing page sections. The examples use the demo catalog's fictional apps,
-// so the page never shows a real advertiser's content.
+// Landing page sections. The examples use the demo catalog's fictional apps.
 
 interface Segment {
   label: string;
@@ -181,7 +180,7 @@ export function LibraryPreview() {
 const platforms = [
   { name: "TikTok", what: "Ads and organic posts", mark: "♪" },
   { name: "Instagram", what: "Reels and carousels", mark: "◎" },
-  { name: "Meta", what: "Ads from the ad library", mark: "∞" },
+  { name: "Meta", what: "Feed and Reels ads", mark: "∞" },
   { name: "YouTube", what: "Shorts and ads", mark: "▶" },
 ];
 
@@ -189,7 +188,7 @@ export function PlatformStrip() {
   return (
     <section className="competitor-world">
       <Container>
-        <p className="competitor-world-heading">Real ads and posts from consumer apps, on the platforms where they grow.</p>
+        <p className="competitor-world-heading">High-performing content from the platforms where apps grow.</p>
         <div className="competitor-orbit">
           {platforms.map((p) => (
             <div className="competitor-brand" key={p.name}>
@@ -246,7 +245,7 @@ export function HowItWorks() {
         />
         <ol className="card-grid steps-grid">
           {[
-            ["Browse", "Ads and organic posts from consumer apps, chosen by our team. Filter by platform, format, app and category."],
+            ["Browse", "High-performing ads and organic posts from top consumer apps. Filter by platform, format, app and category."],
             ["Understand", "Every example is broken down: the hook word for word, the structure second by second, and why it lands."],
             ["Save", "Keep the ones you like in collections, share them with a link, and follow the apps you compete with."],
             ["Make", "Plan your post in a project with your references next to the brief, then draft it with your own AI."],
@@ -342,7 +341,7 @@ export function Breakdowns() {
             </div>
           </div>
         </div>
-        <p className="example-note">Examples with fictional apps. The library features real ones, credited and linked to the original post.</p>
+        <p className="example-note">Illustrative examples.</p>
       </Container>
     </section>
   );
@@ -398,7 +397,7 @@ export function Features() {
         />
         <div className="card-grid">
           {[
-            ["▦", "Library", "Ads and organic posts in one feed, with filters"],
+            ["▦", "Library", "Top-performing ads and posts in one feed"],
             ["◎", "Apps", "Follow apps and see everything they publish"],
             ["✳", "Hooks", "3–5 second openers to put on your own demo"],
             ["◫", "Slideshows", "Carousels, studied slide by slide"],

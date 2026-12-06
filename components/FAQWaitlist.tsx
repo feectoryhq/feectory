@@ -26,11 +26,11 @@ interface FAQItemProps extends FAQ {
 const FAQS: FAQ[] = [
   {
     q: "What is Feectory?",
-    a: "An open-source, agentic content tool for app marketing. It’s a library of real ads and organic posts from consumer apps, each broken down so you can see why it works, plus collections and projects to plan your own content. Soon, your own AI agent will be able to use it too.",
+    a: "An open-source, agentic content tool for app marketing. It’s a library of high-performing ads and organic posts from top consumer apps, each broken down so you can see why it works, plus collections and projects to plan your own content. Soon, your own AI agent will be able to use it too.",
   },
   {
-    q: "Where does the content come from?",
-    a: "Our team picks public ads and posts from TikTok, Instagram, Meta and YouTube, and writes the breakdowns. Every example credits the company behind it and links to the original post. If you own something in the library and want it removed, email us and we’ll take it down.",
+    q: "What’s in the library?",
+    a: "High-performing ads, organic posts, hooks and slideshows from top consumer apps on TikTok, Instagram, Meta and YouTube. Each one comes with a breakdown: the hook, the structure second by second, and why it works.",
   },
   {
     q: "Who is it for?",
@@ -42,7 +42,7 @@ const FAQS: FAQ[] = [
   },
   {
     q: "Is it really open source?",
-    a: "Yes. The app is on GitHub under the AGPL-3.0 licence, and you can run it yourself with a sample library. The curated library of real examples is part of the hosted version at feectory.com.",
+    a: "Yes. The app is on GitHub under the AGPL-3.0 licence, and you can run it yourself with a sample library. The full library is part of the hosted version at feectory.com.",
   },
   {
     q: "When can I use it, and what will it cost?",
@@ -106,8 +106,7 @@ const FAQWaitlist = () => {
               Anything else?
             </h2>
             <p className="mt-4 max-w-[36ch] text-[15px] leading-[1.55] text-[#4B4B4F]">
-              Have a question about Feectory, or want something taken down?
-              Drop us a line.
+              Have a question about Feectory? Drop us a line.
             </p>
             <a
               href="mailto:contact@feectory.com"

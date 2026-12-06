@@ -49,8 +49,8 @@ const HeroWaitlist = () => {
             for <em>app marketing.</em>
           </h1>
           <p>
-            Study the ads and posts working for consumer apps, see why each one
-            works, and turn the best ideas into your app&rsquo;s next post.
+            Study high-performing ads and posts from top consumer apps, see why
+            each one works, and turn the best ideas into your app&rsquo;s next post.
           </p>
           <form
             id="waitlist"
