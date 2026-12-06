@@ -106,3 +106,21 @@ export function suggestSegments(durationSeconds: number): Segment[] {
     { label: "CTA", start: ctaStart, end: d, text: "", short: "" },
   ];
 }
+
+const ROW_ORDER = ["Hook", "Problem", "Demo", "CTA"] as const;
+
+/**
+ * The row "Add a row" appends: it starts where the last part ends and, when
+ * the length is known, runs to the end of the video, so the curator only
+ * trims it. The first row is a 3-second Hook; later rows take the next
+ * standard part not used yet.
+ */
+export function nextSegment(rows: Segment[], durationSeconds: number | null): Segment {
+  const last = rows.at(-1);
+  const start = last ? Math.max(last.start, last.end) : 0;
+  const used = new Set(rows.map((r) => r.label));
+  const label = ROW_ORDER.find((l) => !used.has(l)) ?? "Demo";
+  const d = durationSeconds && durationSeconds > 0 ? durationSeconds : null;
+  const end = !last ? Math.min(3, d ?? 3) : d && d > start ? d : start + 3;
+  return { label, start, end, text: "", short: "" };
+}

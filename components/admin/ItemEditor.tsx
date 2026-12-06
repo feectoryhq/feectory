@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, Field, Textarea, cx, inputClass } from "@/components/dashboard/ui";
 import { completeUploadAction, saveItemAction, setItemStatusAction, startUploadAction } from "@/app/admin/actions";
 import { embedUrlFromSource, formatDuration, suggestItemId } from "@/libs/admin/embed";
-import { STRUCTURE_LABELS, formatChecks, parseDuration, suggestSegments, type FormatCheck } from "@/libs/admin/format";
+import { STRUCTURE_LABELS, formatChecks, nextSegment, parseDuration, suggestSegments, type FormatCheck } from "@/libs/admin/format";
 import { uploadVideo, type UploadPhase } from "@/libs/admin/upload-browser";
 import {
   KINDS,
@@ -467,7 +467,7 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
             title="Structure"
             hint="Three to six parts covering the whole post, from 0 to the end. What happens: one sentence about what we see and hear. Short: up to six words for the timeline."
             rows={state.breakdown.segments}
-            empty={{ label: state.breakdown.segments.length ? "Demo" : "Hook", start: state.breakdown.segments.at(-1)?.end ?? 0, end: 0, text: "", short: "" }}
+            empty={nextSegment(state.breakdown.segments, durationSeconds)}
             onChange={(rows) => setBreakdown("segments", rows)}
             columns={[
               { key: "label", label: "Part", width: "118px", options: STRUCTURE_LABELS },

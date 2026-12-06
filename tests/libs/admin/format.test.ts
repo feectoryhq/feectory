@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { countSentences, formatChecks, parseDuration, suggestSegments, type FormatInput } from "@/libs/admin/format";
+import { countSentences, formatChecks, nextSegment, parseDuration, suggestSegments, type FormatInput } from "@/libs/admin/format";
 
 const good: FormatInput = {
   hook: "I stopped scrolling at 2am after one change",
@@ -68,5 +68,19 @@ describe("helpers", () => {
     assert.equal(parts[0]!.start, 0);
     assert.equal(parts.at(-1)!.end, 24);
     for (let i = 1; i < parts.length; i++) assert.equal(parts[i]!.start, parts[i - 1]!.end);
+  });
+
+  it("adds rows that continue from the last part to the end of the video", () => {
+    const first = nextSegment([], 24);
+    assert.deepEqual([first.label, first.start, first.end], ["Hook", 0, 3]);
+    const second = nextSegment([first], 24);
+    assert.deepEqual([second.label, second.start, second.end], ["Problem", 3, 24]);
+    const third = nextSegment([first, { ...second, end: 10 }], 24);
+    assert.deepEqual([third.label, third.start, third.end], ["Demo", 10, 24]);
+  });
+
+  it("adds 3-second rows when the length isn't known", () => {
+    const row = nextSegment([{ label: "Hook", start: 0, end: 3, text: "" }], null);
+    assert.deepEqual([row.start, row.end], [3, 6]);
   });
 });
