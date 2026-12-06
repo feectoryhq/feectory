@@ -41,7 +41,7 @@ export default function BulkRemoveForm({ apps, advertisers }: { apps: AdminApp[]
       }}
     >
       {result && <Notice tone={result.tone}>{result.text}</Notice>}
-      <div role="radiogroup" aria-label="Remove by" className="flex gap-2">
+      <div role="radiogroup" aria-label="Remove by" className="flex flex-wrap gap-x-5 gap-y-2">
         {(
           [
             ["advertiser", "Everything from an advertiser"],
@@ -49,7 +49,7 @@ export default function BulkRemoveForm({ apps, advertisers }: { apps: AdminApp[]
           ] as const
         ).map(([key, label]) => (
           <label key={key} className="flex items-center gap-2 text-sm">
-            <input type="radio" name="by" checked={by === key} onChange={() => (setBy(key), setValue(""), setConfirm(false))} />
+            <input type="radio" name="by" className="h-4 w-4 accent-fc-accent" checked={by === key} onChange={() => (setBy(key), setValue(""), setConfirm(false))} />
             {label}
           </label>
         ))}
