@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, Field, Textarea, cx, inputClass } from "@/components/dashboard/ui";
 import { completeUploadAction, saveItemAction, setItemStatusAction, startUploadAction } from "@/app/admin/actions";
 import { embedUrlFromSource, formatDuration, suggestItemId } from "@/libs/admin/embed";
+import { STRUCTURE_LABELS, formatChecks, nextSegment, parseDuration, suggestSegments, type FormatCheck } from "@/libs/admin/format";
 import { uploadVideo, type UploadPhase } from "@/libs/admin/upload-browser";
 import {
   KINDS,
@@ -78,7 +79,10 @@ function fromBreakdown(b: Breakdown): Record<string, unknown> | null {
     .split("\n")
     .map((p) => p.trim())
     .filter(Boolean);
-  const segments = b.segments.filter((s) => s.label.trim() || s.text.trim());
+  // Drop empty rows, and an empty short text (the timeline then shows the full one).
+  const segments = b.segments
+    .filter((s) => s.label.trim() || s.text.trim())
+    .map(({ short, ...s }) => (short?.trim() ? { ...s, short: short.trim() } : s));
   const transcript = b.transcript.filter((t) => t.text.trim());
   const empty = !b.hookAccent && !b.specs && !b.summary && !points.length && !b.note && !segments.length && !transcript.length;
   if (empty) return null;
@@ -173,6 +177,23 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
   const [current, setCurrent] = useState<AdminItem | null>(item);
 
   const dirty = useMemo(() => JSON.stringify(state) !== JSON.stringify(saved), [state, saved]);
+  const durationSeconds = parseDuration(state.duration) ?? (state.media?.mode === "hosted" && state.media.durationSeconds ? Math.round(state.media.durationSeconds) : null);
+  const checks = useMemo(
+    () =>
+      formatChecks({
+        hook: state.hook,
+        hookAccent: state.breakdown.hookAccent,
+        summary: state.breakdown.summary,
+        points: state.breakdown.points.split("\n"),
+        segments: state.breakdown.segments,
+        specs: state.breakdown.specs,
+        note: state.breakdown.note,
+        licensingStatus: state.licensingStatus,
+        durationSeconds,
+      }),
+    [state, durationSeconds]
+  );
+  const unmet = checks.filter((c) => !c.ok);
   const app = apps.find((a) => a.slug === state.appSlug);
 
   // Warn before leaving with unsaved changes.
@@ -427,33 +448,41 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
         </Section>
 
         <Section title="Why it works" description="The breakdown users read on the item page.">
-          <Field label="Summary">
+          <Field label="Summary" hint="Two sentences: what the post does, then why it lands with the viewer.">
             <Textarea rows={3} value={state.breakdown.summary} onChange={(e) => setBreakdown("summary", e.target.value)} />
           </Field>
-          <Field label="Points" hint="One per line.">
+          <Field label="Points" hint="Three or four, one per line. Each tied to something you can see or hear, then its effect.">
             <Textarea rows={4} value={state.breakdown.points} onChange={(e) => setBreakdown("points", e.target.value)} />
           </Field>
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="Specs" hint="Like 9:16 · 24 s · voiceover">
+            <Field label="Specs" hint="Like 9:16 · 0:24 · voiceover · captions">
               <input className={inputClass} value={state.breakdown.specs} onChange={(e) => setBreakdown("specs", e.target.value)} />
             </Field>
-            <Field label="Note" hint="Anything else worth knowing.">
+            <Field label="Note" hint="One takeaway a marketer could reuse, starting with a verb.">
               <input className={inputClass} value={state.breakdown.note} onChange={(e) => setBreakdown("note", e.target.value)} />
             </Field>
           </div>
 
           <RowsEditor
             title="Structure"
-            hint="The timeline under the video, like Hook 0–3 s, Demo 3–8 s, CTA 8–10 s."
+            hint="Three to six parts covering the whole post, from 0 to the end. What happens: one sentence about what we see and hear. Short: up to six words for the timeline."
             rows={state.breakdown.segments}
-            empty={{ label: "", start: 0, end: 0, text: "" }}
+            empty={nextSegment(state.breakdown.segments, durationSeconds)}
             onChange={(rows) => setBreakdown("segments", rows)}
             columns={[
-              { key: "label", label: "Part", width: "110px" },
-              { key: "start", label: "From (s)", width: "80px", number: true },
-              { key: "end", label: "To (s)", width: "80px", number: true },
+              { key: "label", label: "Part", width: "118px", options: STRUCTURE_LABELS },
+              { key: "start", label: "From (s)", width: "76px", number: true },
+              { key: "end", label: "To (s)", width: "76px", number: true },
               { key: "text", label: "What happens" },
+              { key: "short", label: "Short", width: "minmax(0,0.6fr)" },
             ]}
+            actions={
+              state.breakdown.segments.length === 0 && durationSeconds ? (
+                <Button size="sm" variant="ghost" onClick={() => setBreakdown("segments", suggestSegments(durationSeconds))}>
+                  Start from Hook, Problem, Demo, CTA
+                </Button>
+              ) : null
+            }
           />
           <RowsEditor
             title="Transcript"
@@ -481,9 +510,12 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
           {isNew && <p className="m-0 text-xs text-fc-muted">New items are saved as drafts. Publish them once they&rsquo;re ready.</p>}
         </div>
 
+        <FormatChecklist checks={checks} />
+
         {current && (
           <div className="rounded-[14px] border border-fc-line bg-white p-4">
             <StatusActions
+              publishWarning={unmet.length ? `${unmet.length} format check${unmet.length === 1 ? " isn't" : "s aren't"} met yet.` : undefined}
               status={current.status}
               statusReason={current.statusReason}
               what="the item"
@@ -532,11 +564,51 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
   );
 }
 
+function FormatChecklist({ checks }: { checks: FormatCheck[] }) {
+  const done = checks.filter((c) => c.ok).length;
+  return (
+    <section aria-labelledby="format-check" className="flex flex-col gap-2.5 rounded-[14px] border border-fc-line bg-white p-4">
+      <div className="flex items-center justify-between">
+        <span id="format-check" className="text-sm font-semibold">
+          Format check
+        </span>
+        <span className={cx("text-xs font-semibold", done === checks.length ? "text-[#1D6B3C]" : "text-fc-muted")}>
+          {done} of {checks.length}
+        </span>
+      </div>
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+        {checks.map((c) => (
+          <li key={c.id} className="flex gap-2 text-[13px] leading-[18px]">
+            <span
+              aria-hidden="true"
+              className={cx(
+                "mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                c.ok ? "bg-[#E6F6EC] text-[#1D6B3C]" : "border border-fc-field text-transparent"
+              )}
+            >
+              ✓
+            </span>
+            <span className="flex flex-col">
+              <span className={c.ok ? "text-fc-ink-2" : "text-fc-ink"}>
+                <span className="sr-only">{c.ok ? "Done: " : "To do: "}</span>
+                {c.label}
+              </span>
+              {!c.ok && c.hint && <span className="text-xs text-fc-muted">{c.hint}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 interface Column<T> {
   key: keyof T & string;
   label: string;
   width?: string;
   number?: boolean;
+  /** A fixed set of values: shown as a select. */
+  options?: readonly string[];
 }
 
 function RowsEditor<T extends object>({
@@ -546,6 +618,7 @@ function RowsEditor<T extends object>({
   empty,
   columns,
   onChange,
+  actions,
 }: {
   title: string;
   hint?: string;
@@ -553,6 +626,7 @@ function RowsEditor<T extends object>({
   empty: T;
   columns: Column<T>[];
   onChange: (rows: T[]) => void;
+  actions?: ReactNode;
 }) {
   const template = columns.map((c) => c.width ?? "minmax(0,1fr)").join(" ") + " 36px";
   return (
@@ -571,7 +645,24 @@ function RowsEditor<T extends object>({
           </div>
           {rows.map((row, i) => (
             <div key={i} className="grid items-center gap-2" style={{ gridTemplateColumns: template }}>
-              {columns.map((c) => (
+              {columns.map((c) => {
+                const value = String((row as Record<string, unknown>)[c.key] ?? "");
+                const set = (next: string) => onChange(rows.map((r, j) => (j === i ? { ...r, [c.key]: c.number ? Number(next) || 0 : next } : r)));
+                if (c.options) {
+                  // Keep a value from before the standard labels visible, so it isn't lost silently.
+                  const options = value && !c.options.includes(value) ? [value, ...c.options] : c.options;
+                  return (
+                    <select key={c.key} aria-label={`${title} ${i + 1}: ${c.label}`} className={cx(selectClass, "h-9")} value={value} onChange={(e) => set(e.target.value)}>
+                      {!value && <option value="">Choose</option>}
+                      {options.map((o) => (
+                        <option key={o} value={o}>
+                          {o}
+                        </option>
+                      ))}
+                    </select>
+                  );
+                }
+                return (
                 <input
                   key={c.key}
                   aria-label={`${title} ${i + 1}: ${c.label}`}
@@ -579,13 +670,11 @@ function RowsEditor<T extends object>({
                   type={c.number ? "number" : "text"}
                   step={c.number ? "0.1" : undefined}
                   min={c.number ? 0 : undefined}
-                  value={String((row as Record<string, unknown>)[c.key] ?? "")}
-                  onChange={(e) => {
-                    const value = c.number ? Number(e.target.value) || 0 : e.target.value;
-                    onChange(rows.map((r, j) => (j === i ? { ...r, [c.key]: value } : r)));
-                  }}
+                  value={value}
+                  onChange={(e) => set(e.target.value)}
                 />
-              ))}
+                );
+              })}
               <button
                 type="button"
                 aria-label={`Remove ${title.toLowerCase()} row ${i + 1}`}
@@ -598,10 +687,11 @@ function RowsEditor<T extends object>({
           ))}
         </div>
       )}
-      <div>
+      <div className="flex flex-wrap gap-1">
         <Button size="sm" variant="ghost" onClick={() => onChange([...rows, { ...empty }])}>
           + Add a row
         </Button>
+        {actions}
       </div>
     </div>
   );

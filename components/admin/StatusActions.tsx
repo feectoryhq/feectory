@@ -14,15 +14,18 @@ interface StatusActionsProps {
   what: string;
   disabled?: boolean;
   disabledReason?: string;
+  /** Shown before publishing, with a "Publish anyway" choice (for example unmet format checks). */
+  publishWarning?: string;
   onChange: (change: StatusChange) => Promise<Result>;
 }
 
 // Publish, unpublish, remove (with a reason) and restore.
-export default function StatusActions({ status, statusReason, what, disabled, disabledReason, onChange }: StatusActionsProps) {
+export default function StatusActions({ status, statusReason, what, disabled, disabledReason, publishWarning, onChange }: StatusActionsProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
   const [reason, setReason] = useState("");
+  const [confirmPublish, setConfirmPublish] = useState(false);
 
   async function change(next: StatusChange) {
     setBusy(true);
@@ -32,6 +35,7 @@ export default function StatusActions({ status, statusReason, what, disabled, di
     if (!result.ok) return setError(result.error);
     setRemoving(false);
     setReason("");
+    setConfirmPublish(false);
   }
 
   return (
@@ -44,10 +48,24 @@ export default function StatusActions({ status, statusReason, what, disabled, di
       {disabled && disabledReason && <p className="m-0 text-xs text-fc-muted">{disabledReason}</p>}
       {error && <Notice>{error}</Notice>}
 
-      {!removing && (
+      {confirmPublish && !removing && (
+        <div className="flex flex-col gap-2 rounded-xl border border-fc-accent-line bg-fc-accent-soft p-3">
+          <p className="m-0 text-[13px] text-fc-ink-2">{publishWarning} Publish anyway, or finish the breakdown first?</p>
+          <div className="flex gap-2">
+            <Button variant="primary" size="sm" disabled={busy || disabled} onClick={() => change({ status: "published" })}>
+              Publish anyway
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setConfirmPublish(false)}>
+              Not yet
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {!removing && !confirmPublish && (
         <div className="flex flex-wrap gap-2">
           {status === "draft" && (
-            <Button variant="primary" size="sm" disabled={busy || disabled} onClick={() => change({ status: "published" })}>
+            <Button variant="primary" size="sm" disabled={busy || disabled} onClick={() => (publishWarning ? setConfirmPublish(true) : change({ status: "published" }))}>
               Publish
             </Button>
           )}
