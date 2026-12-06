@@ -34,7 +34,7 @@ const FAQS: FAQ[] = [
   },
   {
     q: "Who is it for?",
-    a: "Indie app developers, small app growth teams, and the agencies that work for them: anyone who makes content to grow a consumer app and wants to learn from what already works.",
+    a: "Indie app developers, app growth and marketing teams of any size, and the agencies that work for them: anyone who makes content to grow a consumer app and wants to learn from what already works.",
   },
   {
     q: "How will the AI agents work?",
