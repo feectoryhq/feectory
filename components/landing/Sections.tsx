@@ -177,31 +177,40 @@ export function LibraryPreview() {
   );
 }
 
-const platforms = [
-  { name: "TikTok", what: "Ads and organic posts", mark: "♪" },
-  { name: "Instagram", what: "Reels and carousels", mark: "◎" },
-  { name: "Meta", what: "Feed and Reels ads", mark: "∞" },
-  { name: "YouTube", what: "Shorts and ads", mark: "▶" },
+const sources = [
+  { name: "TikTok", kind: "Ads · Organic", logo: "/brands/tiktok.svg" },
+  { name: "Instagram", kind: "Reels · Carousels", logo: "/brands/instagram.svg" },
+  { name: "YouTube", kind: "Shorts", logo: "/brands/youtube.svg" },
+  { name: "Meta Ads", kind: "Feed · Reels", logo: "/brands/meta.svg" },
 ];
 
-export function PlatformStrip() {
+export function SourcesSection() {
   return (
-    <section className="competitor-world">
+    <section id="sources" className="growth-section sources-section">
       <Container>
-        <p className="competitor-world-heading">High-performing content from the platforms where apps grow.</p>
-        <div className="competitor-orbit">
-          {platforms.map((p) => (
-            <div className="competitor-brand" key={p.name}>
-              <span className="platform-mark" aria-hidden="true">
-                {p.mark}
+        <SectionHeader
+          title={
+            <>
+              Every platform.
+              <br />
+              <em>Only what performs.</em>
+            </>
+          }
+        >
+          The top-performing ads and organic posts from the platforms where apps grow, so you start from what already works.
+        </SectionHeader>
+        <ul className="sources-grid">
+          {sources.map((s, i) => (
+            <li key={s.name} className="source-tile" style={{ animationDelay: `${-i * 1.3}s` }}>
+              <span className="source-logo">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={s.logo} alt="" width={36} height={36} />
               </span>
-              <span>
-                <strong>{p.name}</strong>
-                <small>{p.what}</small>
-              </span>
-            </div>
+              <strong>{s.name}</strong>
+              <small>{s.kind}</small>
+            </li>
           ))}
-        </div>
+        </ul>
       </Container>
     </section>
   );
@@ -347,61 +356,19 @@ export function Breakdowns() {
   );
 }
 
-const agents = [
-  {
-    name: "Claude",
-    logo: "/brands/claude.svg",
-    hook: "Seven nights asleep before midnight. One setting.",
-    script: "Face to camera in bed → a week of bedtimes on screen → turn on Wind-down → “Try it tonight.”",
-  },
-  {
-    name: "Codex",
-    logo: "/brands/openai.svg",
-    hook: "I fixed my sleep with one setting. Here’s week one.",
-    script: "Alarm at 7am, wide awake → rewind to 11pm → Wind-down dims the phone → “One setting. That’s it.”",
-  },
-] as const;
+const assistants = [
+  { name: "Claude", logo: "/brands/claude.svg" },
+  { name: "Codex", logo: "/brands/openai.svg" },
+];
 
-const TYPE_MS = 38;
-const HOLD_MS = 2600;
-
-/** Types each agent's draft in turn: Claude, then Codex, then again. */
-function useDrafting() {
-  const [state, setState] = useState({ agent: 0, chars: agents[0].hook.length, live: false });
+export function AssistantSection() {
+  const [active, setActive] = useState(0);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let agent = 0;
-    let chars = 0;
-    let timer: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      const full = agents[agent]!.hook.length;
-      if (chars < full) {
-        chars += 1;
-        setState({ agent, chars, live: true });
-        timer = setTimeout(tick, TYPE_MS);
-      } else {
-        timer = setTimeout(() => {
-          agent = (agent + 1) % agents.length;
-          chars = 0;
-          setState({ agent, chars, live: true });
-          timer = setTimeout(tick, 350);
-        }, HOLD_MS);
-      }
-    };
-    setState({ agent: 0, chars: 0, live: true });
-    timer = setTimeout(tick, 600);
-    return () => clearTimeout(timer);
+    const id = setInterval(() => setActive((i) => (i + 1) % assistants.length), 2800);
+    return () => clearInterval(id);
   }, []);
-
-  return state;
-}
-
-export function AgentsSection() {
-  const { agent, chars, live } = useDrafting();
-  const current = agents[agent]!;
-  const typing = live && chars < current.hook.length;
-  const longest = agents.reduce((a, b) => (b.hook.length > a.length ? b.hook : a), "");
 
   return (
     <section id="agents" className="growth-section">
@@ -409,66 +376,89 @@ export function AgentsSection() {
         <SectionHeader
           title={
             <>
-              Your references. <em>Your AI. Your post.</em>
+              Bring your own <em>assistant</em>
             </>
           }
         >
-          Connect the AI you already pay for, like Claude or Codex. It reads your saved examples and drafts the brief,
-          script and captions. You choose what to post.
+          Connect the Claude or Codex subscription you already pay for. It reads your library and makes new content from
+          it.
         </SectionHeader>
-        <div className="agents-stage">
-          {agents.map((a, i) => (
-            <div key={a.name} className={`agent-float agent-float-${i} ${i === agent ? "is-active" : ""}`} aria-hidden="true">
-              <span className="agent-tile">
+        <div
+          className="byo-diagram"
+          role="img"
+          aria-label="Claude and Codex connect to Feectory, which turns your library into content ideas, slideshows and videos"
+        >
+          <div className="byo-assistants">
+            {assistants.map((a, i) => (
+              <span key={a.name} className={`byo-tile ${i === active ? "is-active" : ""}`} style={{ animationDelay: `${-i * 2.2}s` }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={a.logo} alt="" width={30} height={30} />
+                <img src={a.logo} alt="" width={34} height={34} />
+                <small>{a.name}</small>
               </span>
-              <span className="agent-name">{a.name}</span>
-            </div>
-          ))}
-          <span className="agent-spark agent-spark-0" aria-hidden="true">✳</span>
-          <span className="agent-spark agent-spark-1" aria-hidden="true">✦</span>
-          <span className="agent-spark agent-spark-2" aria-hidden="true">✳</span>
+            ))}
+          </div>
 
-          <div className="growth-card experiment-card">
-            <div className="experiment-card-header">
-              <span>Project · Wind-down feature launch</span>
-              <span className="draft-badge">Coming soon</span>
-            </div>
-            <div className="agent-status" key={current.name}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={current.logo} alt="" width={16} height={16} />
-              <span>
-                <strong>{current.name}</strong> {typing ? "is drafting" : "drafted this"}
-              </span>
-              {typing && <span className="agent-dots" aria-hidden="true"><i /><i /><i /></span>}
-            </div>
-            <h3>Drafted from a saved example</h3>
-            <blockquote className="agent-draft">
-              <span className="agent-draft-ghost" aria-hidden="true">“{longest}”</span>
-              <span className="agent-draft-text" aria-hidden="true">
-                “{current.hook.slice(0, chars)}
-                {chars >= current.hook.length && "”"}
-                {live && <span className={`agent-caret ${typing ? "" : "is-idle"}`} />}
-              </span>
-              <span className="sr-only">“{current.hook}”</span>
-            </blockquote>
-            <div className="experiment-details">
-              <div>
-                <small className="card-label">References</small>
-                <p>Lumen, “I stopped scrolling at 2am”: the late-night confession hook and the delayed app reveal.</p>
+          <span className="byo-line" aria-hidden="true">
+            <i />
+          </span>
+
+          <span className="byo-hub" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.svg" alt="" width={28} height={46} />
+          </span>
+
+          <span className="byo-line" aria-hidden="true">
+            <i style={{ animationDelay: "1.1s" }} />
+          </span>
+
+          <div className="byo-outputs" aria-hidden="true">
+            <div className="byo-output">
+              <div className="byo-ideas">
+                {[56, 68, 48, 60].map((w, i) => (
+                  <span key={i}>
+                    <b className={i === 3 ? "is-soft" : ""} />
+                    <i style={{ width: w, animationDelay: `${i * 0.45}s` }} />
+                  </span>
+                ))}
               </div>
-              <div className="panel-fade" key={`script-${current.name}`}>
-                <small className="card-label">20-second script</small>
-                <p>{current.script}</p>
+              <small>Content ideas</small>
+            </div>
+            <div className="byo-output">
+              <div className="byo-slides">
+                <span />
+                <span />
+                <span>5 things I stopped doing</span>
               </div>
+              <small>Slideshows</small>
+            </div>
+            <div className="byo-output">
+              <div className="byo-video">
+                <span className="byo-play">
+                  <PlayGlyph />
+                </span>
+                <span className="byo-progress">
+                  <i />
+                </span>
+              </div>
+              <small>Videos</small>
             </div>
           </div>
         </div>
+        <p className="byo-cta">
+          <a className="text-link" href="#top">
+            Coming soon · Join the waitlist →
+          </a>
+        </p>
       </Container>
     </section>
   );
 }
+
+const PlayGlyph = () => (
+  <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
+  </svg>
+);
 
 export function Features() {
   return (

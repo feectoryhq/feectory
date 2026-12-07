@@ -7,11 +7,11 @@ import FinalCTA from "@/components/FinalCTA";
 import FooterWaitlist from "@/components/FooterWaitlist";
 import ScrollReveal from "@/components/landing/ScrollReveal";
 import {
-  PlatformStrip,
+  SourcesSection,
   ProblemSection,
   HowItWorks,
   Breakdowns,
-  AgentsSection,
+  AssistantSection,
   Features,
 } from "@/components/landing/Sections";
 import { getSEOTags } from "@/libs/seo";
@@ -37,11 +37,11 @@ export default function Home() {
       <FloatingNav />
       <main>
         <HeroWaitlist />
-        <PlatformStrip />
+        <SourcesSection />
         <ProblemSection />
         <HowItWorks />
         <Breakdowns />
-        <AgentsSection />
+        <AssistantSection />
         <Features />
         <FAQWaitlist />
         <FinalCTA />
