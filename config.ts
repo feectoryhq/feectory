@@ -25,7 +25,7 @@ export interface AppConfig {
 const config: AppConfig = {
   appName: "Feectory",
   appDescription:
-    "Your AI growth agent for mobile apps. Feectory researches competitors, finds growth opportunities, and turns them into experiments you can run.",
+    "The open-source, agentic content tool for app marketing. Study high-performing ads and posts from top consumer apps, see why each one works, and turn them into your app's next post.",
   domainName: "feectory.com",
   supportEmail: "contact@feectory.com",
   colors: {
