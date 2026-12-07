@@ -1,0 +1,30 @@
+// Cloudflare Workers deployment of the web app, built with OpenNext
+// (`pnpm cf:build`). Vercel or any Node server (`next start`) still works;
+// this file is only used when deploying to Cloudflare.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "feectory-app",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Run near Supabase when a request makes several database calls.
+  "placement": { "mode": "smart" },
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "services": [
+    // Lets the cache queue call this Worker to refresh stale pages.
+    { "binding": "WORKER_SELF_REFERENCE", "service": "feectory-app" },
+  ],
+  // Next.js cache: cached fetches and pages (R2), tags cleared by /admin
+  // (D1), and background refreshes (Durable Object queue).
+  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "feectory-app-cache" }],
+  "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "feectory-app-tags", "database_id": "local-only-until-created" }],
+  "durable_objects": {
+    "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
+  "images": { "binding": "IMAGES" },
+}
