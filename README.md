@@ -135,6 +135,21 @@ Open `/signin` to log in. Only addresses listed in `PILOT_EMAILS` or `ADMIN_EMAI
 3. For sign-in links, set the **Magic Link** email template link to `<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email">Sign in</a>`. If new users sign up through email, use the same link in **Confirm Signup** with `type=signup`.
 4. Google sign-in is optional: enable the Google provider in Supabase and set `NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED=true`.
 
+### Deploy on Cloudflare Workers
+
+The app runs on Cloudflare Workers through the [OpenNext adapter](https://opennext.js.org/cloudflare). `wrangler.jsonc` lists what it needs: an R2 bucket for the page cache, a D1 database for cache tags, and a Durable Object queue. Create the bucket and database in your own account and put their names and the database id in `wrangler.jsonc`.
+
+```sh
+pnpm cf:preview   # build and run the Workers version locally
+```
+
+Build in CI, not on your machine: the build includes any local `.env` files in the Worker. With [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/), connect the repository and use:
+
+- Build command: `pnpm run cf:build`
+- Deploy command: `pnpm exec opennextjs-cloudflare deploy`
+- Build variables: `NODE_VERSION=24`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and, if used, `NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED` (these are read at build time).
+- Runtime variables and secrets: the rest of `.env.example`, set on the Worker.
+
 ## 🛠️ Tech stack
 
 - **Next.js 15** (App Router) and **React 19**, in strict **TypeScript**
