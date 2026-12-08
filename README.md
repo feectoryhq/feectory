@@ -147,8 +147,8 @@ Build in CI, not on your machine: the build includes any local `.env` files in t
 
 - Build command: `pnpm run cf:build`
 - Deploy command: `pnpm exec opennextjs-cloudflare deploy`
-- Build variables: `NODE_VERSION=24`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and, if used, `NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED` (these are read at build time).
-- Runtime variables and secrets: the rest of `.env.example`, set on the Worker.
+- Build variables: `NODE_VERSION=24`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and, if used, `NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED`. Also set `CATALOG_PROVIDER`, `CATALOG_API_URL` and `CATALOG_API_KEY` here: the workspace pages are rendered at build time from the catalog, then refreshed every 60 seconds. Without them the build renders the demo catalog.
+- Runtime variables and secrets: the rest of `.env.example`, set on the Worker. The `CATALOG_*` values must match the build ones.
 
 ## 🛠️ Tech stack
 
