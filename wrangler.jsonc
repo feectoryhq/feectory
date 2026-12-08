@@ -10,6 +10,8 @@
   // Run near Supabase when a request makes several database calls.
   "placement": { "mode": "smart" },
   "observability": { "enabled": true },
+  // Keep plain variables set in the dashboard; deploys would otherwise remove them.
+  "keep_vars": true,
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS",
