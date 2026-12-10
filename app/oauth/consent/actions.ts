@@ -1,6 +1,7 @@
 "use server";
 
 import { getWorkspaceAccess } from "@/libs/access";
+import { getMcpConfig } from "@/libs/mcp/config";
 import { isAuthorizationId, safeClientRedirect } from "@/libs/mcp/consent";
 import { createClient } from "@/libs/supabase/server";
 
@@ -8,10 +9,11 @@ export type DecisionResult = { ok: true; redirectUrl: string } | { ok: false; er
 
 const EXPIRED = "This request has expired or was already answered. Start again from your assistant.";
 
-// Approve re-checks everything instead of trusting the rendered page: the
-// session, workspace access (it may have been removed since), and that the
-// authorization still exists and belongs to this user.
+// Approve re-checks everything instead of trusting the rendered page: MCP
+// config, the session, workspace access (it may have been removed since), the
+// redirect URI, and that the authorization still exists and belongs to this user.
 export async function approveConsent(authorizationId: string): Promise<DecisionResult> {
+  if (!getMcpConfig().ok) return { ok: false, error: "Assistant connections aren't enabled on this Feectory instance." };
   if (!isAuthorizationId(authorizationId)) return { ok: false, error: EXPIRED };
   const supabase = await createClient();
   const {
@@ -22,6 +24,9 @@ export async function approveConsent(authorizationId: string): Promise<DecisionR
 
   const details = await supabase.auth.oauth.getAuthorizationDetails(authorizationId);
   if (details.error || !details.data || !("authorization_id" in details.data) || details.data.user?.id !== user.id) {
+    return { ok: false, error: EXPIRED };
+  }
+  if (!safeClientRedirect(details.data.redirect_uri)) {
     return { ok: false, error: EXPIRED };
   }
 

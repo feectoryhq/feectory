@@ -94,7 +94,7 @@ begin
   on conflict (user_id, class, day, client_id)
   do update set count = u.count + 1, last_tool = excluded.last_tool, last_used_at = now();
 
-  return query select true, true, null::text, (select array_agg(x + 1) from unnest(v_used) x), v_reset;
+  return query select true, true, null::text, (select array_agg(x + 1 order by n) from unnest(v_used) with ordinality t(x, n)), v_reset;
 end;
 $$;
 

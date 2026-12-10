@@ -130,6 +130,9 @@ begin
   if p_ids is null or cardinality(p_ids) > 200 then
     raise exception 'too many ids' using errcode = '22023';
   end if;
+  if exists (select 1 from unnest(p_ids) x where x is null) then
+    raise exception 'null id' using errcode = '22023';
+  end if;
 
   select case p_field when 'ref_ids' then p.ref_ids when 'hook_ids' then p.hook_ids else p.slideshow_ids end, p.ref_uses
   into v_current, v_uses
@@ -180,6 +183,9 @@ begin
   end if;
   if p_ids is null or cardinality(p_ids) > 200 then
     raise exception 'too many ids' using errcode = '22023';
+  end if;
+  if exists (select 1 from unnest(p_ids) x where x is null) then
+    raise exception 'null id' using errcode = '22023';
   end if;
   update public.projects p set
     ref_ids = case when p_field = 'ref_ids' then array(select x from unnest(p.ref_ids) with ordinality t(x, n) where x <> all(p_ids) order by n) else p.ref_ids end,

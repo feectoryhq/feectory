@@ -434,8 +434,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         if (res.error) return res;
         const result = parseBriefResult(res.data);
         if (!result.found) return { error: { message: "Project not found" } as PostgrestError };
-        briefRevs.current.set(id, result.briefRev);
         if (result.conflict) {
+          briefRevs.current.set(id, result.briefRev);
           // Someone else changed the brief: show theirs, and offer this edit back.
           setData((d) => ({ ...d, projects: d.projects.map((p) => (p.id === id ? { ...p, brief: result.brief } : p)) }));
           toast(
@@ -456,6 +456,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             ),
             { duration: 12_000 }
           );
+        } else {
+          briefRevs.current.set(id, Math.max(briefRevs.current.get(id), result.briefRev));
         }
         return { error: null };
       });

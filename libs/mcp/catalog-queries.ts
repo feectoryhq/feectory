@@ -157,11 +157,11 @@ export function scoreItem(item: LibraryItem, analysis: AdAnalysis | undefined, q
 
 export function searchItems(index: CatalogIndex, filters: SearchFilters): LibraryItem[] {
   const query = filters.query?.trim() || "";
+  const queryWords = words(query);
   const hasFilter = Boolean(filters.app_slug || filters.platform || filters.kind || filters.format || filters.published_after);
-  if (!query && !hasFilter) {
+  if (!queryWords.length && !hasFilter) {
     throw new ToolError("invalid_input", "Give a search query or at least one filter (app_slug, platform, kind, format or published_after).");
   }
-  const queryWords = words(query);
   const format = filters.format?.toLowerCase();
   const scored: { item: LibraryItem; score: number }[] = [];
   for (const item of index.catalog.items) {
