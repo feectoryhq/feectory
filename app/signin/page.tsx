@@ -17,7 +17,7 @@ export default function SignIn() {
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has("error")) {
-      setError("That sign-in link could not be completed. Please try again.");
+      setError("Could not sign you in. Please try again.");
     }
     createClient().auth.getUser().then(({ data: { user } }) => {
       if (user) router.replace("/dashboard");
@@ -62,10 +62,10 @@ export default function SignIn() {
         <div className="mx-auto w-full max-w-sm">
           <Image src={logo} alt="Feectory logo" width={34} height={34} priority />
           <span className="mt-8 inline-block rounded-full bg-[#EEEEFF] px-3 py-1 text-xs font-semibold text-[#6066FA]">Early access</span>
-          <h1 className="mt-5 text-4xl font-bold tracking-tight">Welcome back.</h1>
+          <h1 className="mt-5 text-4xl font-bold tracking-tight">Sign in to Feectory</h1>
           <p className="mt-3 text-sm leading-6 text-[#68686F]">
-            Sign in to connect your app and start building your research workspace.
-            Access is currently limited to invited pilot users.
+            Study top app ads and posts, save what works and plan your app&rsquo;s next post.
+            During the pilot, access is by invitation.
           </p>
           {googleEnabled && (
             <>
