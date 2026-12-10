@@ -29,4 +29,15 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
   "images": { "binding": "IMAGES" },
+  // MCP burst limits (libs/mcp/limits.ts): per IP for requests without a valid
+  // token, and per user for each call class. Changing a number needs a
+  // redeploy; MCP_LIMIT_*_PER_MINUTE variables only apply on Node. Daily
+  // limits (MCP_LIMIT_*_PER_DAY) are checked in Postgres on every platform.
+  "ratelimits": [
+    { "name": "MCP_RL_IP", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "MCP_RL_READ", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } },
+    { "name": "MCP_RL_DETAIL", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } },
+    { "name": "MCP_RL_MEDIA", "namespace_id": "1004", "simple": { "limit": 10, "period": 60 } },
+    { "name": "MCP_RL_WRITE", "namespace_id": "1005", "simple": { "limit": 10, "period": 60 } },
+  ],
 }

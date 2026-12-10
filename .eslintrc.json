@@ -1,5 +1,8 @@
 {
-  "extends": ["next/core-web-vitals", "eslint:recommended"],
+  "extends": [
+    "next/core-web-vitals",
+    "eslint:recommended"
+  ],
   "env": {
     "browser": true,
     "node": true,
@@ -10,11 +13,41 @@
   },
   "overrides": [
     {
-      "files": ["*.ts", "*.tsx"],
+      "files": [
+        "*.ts",
+        "*.tsx"
+      ],
       "rules": {
         "no-undef": "off",
         "no-unused-vars": "off",
         "no-redeclare": "off"
+      }
+    },
+    {
+      "files": [
+        "*.ts",
+        "*.tsx",
+        "*.js"
+      ],
+      "excludedFiles": [
+        "app/mcp/route.ts",
+        "libs/mcp/service-role.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/libs/mcp/service-role",
+                  "**/service-role"
+                ],
+                "message": "Only the MCP route may use the service-role client (libs/mcp/service-role.ts). Go through UserStore."
+              }
+            ]
+          }
+        ]
       }
     }
   ]

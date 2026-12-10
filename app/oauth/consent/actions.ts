@@ -1,0 +1,46 @@
+"use server";
+
+import { getWorkspaceAccess } from "@/libs/access";
+import { isAuthorizationId, safeClientRedirect } from "@/libs/mcp/consent";
+import { createClient } from "@/libs/supabase/server";
+
+export type DecisionResult = { ok: true; redirectUrl: string } | { ok: false; error: string };
+
+const EXPIRED = "This request has expired or was already answered. Start again from your assistant.";
+
+// Approve re-checks everything instead of trusting the rendered page: the
+// session, workspace access (it may have been removed since), and that the
+// authorization still exists and belongs to this user.
+export async function approveConsent(authorizationId: string): Promise<DecisionResult> {
+  if (!isAuthorizationId(authorizationId)) return { ok: false, error: EXPIRED };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Your session ended. Sign in again, then start again from your assistant." };
+  if (!getWorkspaceAccess(user).allowed) return { ok: false, error: "This account doesn't have workspace access, so it can't connect an assistant." };
+
+  const details = await supabase.auth.oauth.getAuthorizationDetails(authorizationId);
+  if (details.error || !details.data || !("authorization_id" in details.data) || details.data.user?.id !== user.id) {
+    return { ok: false, error: EXPIRED };
+  }
+
+  const { data, error } = await supabase.auth.oauth.approveAuthorization(authorizationId, { skipBrowserRedirect: true });
+  const redirectUrl = safeClientRedirect(data?.redirect_url);
+  if (error || !redirectUrl) return { ok: false, error: EXPIRED };
+  return { ok: true, redirectUrl };
+}
+
+export async function denyConsent(authorizationId: string): Promise<DecisionResult> {
+  if (!isAuthorizationId(authorizationId)) return { ok: false, error: EXPIRED };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Your session ended. Sign in again, then start again from your assistant." };
+
+  const { data, error } = await supabase.auth.oauth.denyAuthorization(authorizationId, { skipBrowserRedirect: true });
+  const redirectUrl = safeClientRedirect(data?.redirect_url);
+  if (error || !redirectUrl) return { ok: false, error: EXPIRED };
+  return { ok: true, redirectUrl };
+}
