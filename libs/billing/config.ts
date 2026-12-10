@@ -73,6 +73,11 @@ export const MAX_TRIAL_DAYS = 730;
 export const DEFAULT_WITHDRAWAL_CONSENT_TEXT =
   "I ask for my subscription to start immediately and acknowledge that I lose my right of withdrawal once access to the service has begun. I agree to the Terms of Service.";
 
+/** The default consent text, linking the Terms of Service (Stripe renders Markdown links) when the site URL is known. */
+export function defaultWithdrawalConsentText(siteUrl: string | null): string {
+  return siteUrl ? DEFAULT_WITHDRAWAL_CONSENT_TEXT.replace("Terms of Service", `[Terms of Service](${siteUrl}/tos)`) : DEFAULT_WITHDRAWAL_CONSENT_TEXT;
+}
+
 /** Stripe's limit for custom text in Checkout. */
 const MAX_CONSENT_TEXT = 1200;
 
@@ -154,15 +159,16 @@ export function parseBillingConfig(env: BillingEnv): BillingSettings {
   const withdrawalConsent = parseFlag("STRIPE_WITHDRAWAL_CONSENT", env.STRIPE_WITHDRAWAL_CONSENT, true, problems);
   const allowPromotionCodes = parseFlag("STRIPE_ALLOW_PROMOTION_CODES", env.STRIPE_ALLOW_PROMOTION_CODES, false, problems);
 
-  const withdrawalConsentText = clean(env.STRIPE_WITHDRAWAL_CONSENT_TEXT) || DEFAULT_WITHDRAWAL_CONSENT_TEXT;
-  if (withdrawalConsentText.length > MAX_CONSENT_TEXT) {
-    problems.push(`STRIPE_WITHDRAWAL_CONSENT_TEXT must be at most ${MAX_CONSENT_TEXT} characters`);
-  }
 
   const portal = clean(env.STRIPE_PORTAL_CONFIGURATION_ID);
   if (portal && !portal.startsWith("bpc_")) problems.push("STRIPE_PORTAL_CONFIGURATION_ID must start with bpc_");
 
   const siteUrl = parseSiteUrl(env.SITE_URL, problems);
+
+  const withdrawalConsentText = clean(env.STRIPE_WITHDRAWAL_CONSENT_TEXT) || defaultWithdrawalConsentText(siteUrl);
+  if (withdrawalConsentText.length > MAX_CONSENT_TEXT) {
+    problems.push(`STRIPE_WITHDRAWAL_CONSENT_TEXT must be at most ${MAX_CONSENT_TEXT} characters`);
+  }
 
   if (problems.length) throw new BillingConfigError(problems);
   return {

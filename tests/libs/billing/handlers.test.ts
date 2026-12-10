@@ -26,14 +26,17 @@ function post(path: string, body?: unknown, headers: Record<string, string> = { 
 }
 
 function userDeps(
-  options: { env?: BillingEnv | null; signedIn?: boolean; existing?: SubscriptionRecord | null; stripe?: FakeStripe } = {},
-): UserBillingDeps & { stripeApi: FakeStripe } {
+  options: { env?: BillingEnv | null; signedIn?: boolean; email?: string; existing?: SubscriptionRecord | null; stripe?: FakeStripe; store?: MemoryStore } = {},
+): UserBillingDeps & { stripeApi: FakeStripe; memory: MemoryStore } {
   const stripeApi = options.stripe ?? fakeStripe();
+  const memory = options.store ?? new MemoryStore();
   return {
     stripeApi,
+    memory,
     loadSettings: () => parseBillingConfig(options.env === null ? {} : { ...BILLING_ENV, ...options.env }),
     stripe: () => stripeApi,
-    getUser: async () => (options.signedIn === false ? null : user),
+    store: () => memory,
+    getUser: async () => (options.signedIn === false ? null : { ...user, email: options.email ?? user.email }),
     loadSubscription: async () => options.existing ?? null,
   };
 }
@@ -50,64 +53,152 @@ function created(stripe: FakeStripe, method: string): Record<string, unknown> {
 
 /* ---------- Checkout ---------- */
 
-test("checkout: starts a subscription checkout and returns its URL", async () => {
+const input = { user, interval: "monthly" as const, customerId: "cus_1", trialEligible: true, origin: ORIGIN };
+
+test("checkout: starts a subscription checkout for a new Stripe customer and returns its URL", async () => {
   const deps = userDeps({ env: { STRIPE_TRIAL_DAYS: "14" } });
   const res = await handleCheckoutRequest(post("/api/billing/checkout", { interval: "yearly" }), deps);
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("cache-control"), "no-store");
   assert.deepEqual(await body(res), { url: "https://checkout.stripe.com/c/pay/cs_test_1" });
 
+  // The customer is created and saved before checkout, keyed to the user.
+  assert.deepEqual(created(deps.stripeApi, "customers.create"), {
+    params: { email: "customer@example.com", metadata: { user_id: USER_ID } },
+    options: { idempotencyKey: `feectory-customer-${USER_ID}` },
+  });
+  assert.equal(await deps.memory.getCustomerId(USER_ID), "cus_new_1");
+
   const params = created(deps.stripeApi, "checkout.sessions.create");
   assert.equal(params.mode, "subscription");
+  assert.equal(params.customer, "cus_new_1");
+  assert.equal(params.customer_email, undefined);
   assert.deepEqual(params.line_items, [{ price: "price_yearly", quantity: 1 }]);
   assert.equal(params.client_reference_id, USER_ID);
-  assert.equal(params.customer_email, "customer@example.com");
   assert.deepEqual(params.subscription_data, { metadata: { user_id: USER_ID }, trial_period_days: 14 });
-  assert.equal(params.success_url, `${ORIGIN}/dashboard/settings?checkout=success&session_id={CHECKOUT_SESSION_ID}`);
-  assert.equal(params.cancel_url, `${ORIGIN}/dashboard/settings?checkout=canceled`);
+  assert.equal(params.success_url, `${ORIGIN}/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}`);
+  assert.equal(params.cancel_url, `${ORIGIN}/billing?checkout=canceled`);
 });
 
-test("checkout: asks for EU withdrawal consent by default", async () => {
-  const params = buildCheckoutParams(billingConfig(), { user, interval: "monthly", existing: null, origin: ORIGIN });
-  assert.deepEqual(params.consent_collection, { terms_of_service: "required" });
-  assert.match(params.custom_text?.terms_of_service_acceptance && "message" in params.custom_text.terms_of_service_acceptance ? params.custom_text.terms_of_service_acceptance.message : "", /right of withdrawal/);
+test("checkout: reuses the customer saved earlier instead of creating another", async () => {
+  const deps = userDeps({ store: new MemoryStore([], { [USER_ID]: "cus_saved" }) });
+  await handleCheckoutRequest(post("/api/billing/checkout", { interval: "monthly" }), deps);
+  assert.equal(deps.stripeApi.calls.some((c) => c.method === "customers.create"), false);
+  assert.equal(created(deps.stripeApi, "checkout.sessions.create").customer, "cus_saved");
+});
 
-  const off = buildCheckoutParams(billingConfig({ STRIPE_WITHDRAWAL_CONSENT: "false" }), { user, interval: "monthly", existing: null, origin: ORIGIN });
+test("checkout: two checkouts at once end up with one customer", async () => {
+  const memory = new MemoryStore();
+  const first = userDeps({ store: memory, stripe: fakeStripe({ customerPrefix: "cus_tab_a_" }) });
+  const second = userDeps({ store: memory, stripe: fakeStripe({ customerPrefix: "cus_tab_b_" }) });
+  // Both create a customer before either saves it; the first one saved wins.
+  await Promise.all([
+    handleCheckoutRequest(post("/api/billing/checkout", { interval: "monthly" }), first),
+    handleCheckoutRequest(post("/api/billing/checkout", { interval: "monthly" }), second),
+  ]);
+  const customers = [first, second].map((d) => created(d.stripeApi, "checkout.sessions.create").customer);
+  assert.deepEqual(customers, ["cus_tab_a_1", "cus_tab_a_1"]);
+  assert.equal(await memory.getCustomerId(USER_ID), "cus_tab_a_1");
+});
+
+test("checkout: refuses when Stripe already has a working subscription the webhook hasn't saved yet", async () => {
+  for (const status of ["active", "trialing", "past_due"] as const) {
+    const stripe = fakeStripe({ customerSubscriptions: { cus_saved: [{ id: "sub_paid", status }] } });
+    const deps = userDeps({ stripe, store: new MemoryStore([], { [USER_ID]: "cus_saved" }), existing: null });
+    const res = await handleCheckoutRequest(post("/api/billing/checkout", { interval: "monthly" }), deps);
+    assert.equal(res.status, 409, status);
+    assert.deepEqual(created(stripe, "subscriptions.list"), { customer: "cus_saved", status: "all", limit: 100 });
+    assert.equal(stripe.calls.some((c) => c.method === "checkout.sessions.create"), false, status);
+  }
+});
+
+test("checkout: ended subscriptions in Stripe allow a new one, without a second trial", async () => {
+  const stripe = fakeStripe({ customerSubscriptions: { cus_saved: [{ id: "sub_old", status: "canceled" }] } });
+  const deps = userDeps({ stripe, env: { STRIPE_TRIAL_DAYS: "14" }, store: new MemoryStore([], { [USER_ID]: "cus_saved" }) });
+  const res = await handleCheckoutRequest(post("/api/billing/checkout", { interval: "monthly" }), deps);
+  assert.equal(res.status, 200);
+  assert.deepEqual(created(stripe, "checkout.sessions.create").subscription_data, { metadata: { user_id: USER_ID } });
+});
+
+test("checkout: closes checkouts left open in other tabs so only one can be paid", async () => {
+  const stripe = fakeStripe({ openSessions: { cus_saved: ["cs_tab_1", "cs_tab_2"] } });
+  const deps = userDeps({ stripe, store: new MemoryStore([], { [USER_ID]: "cus_saved" }) });
+  await handleCheckoutRequest(post("/api/billing/checkout", { interval: "monthly" }), deps);
+  assert.deepEqual(created(stripe, "checkout.sessions.list"), { customer: "cus_saved", status: "open", limit: 100 });
+  assert.deepEqual(
+    stripe.calls.filter((c) => c.method === "checkout.sessions.expire").map((c) => c.args),
+    ["cs_tab_1", "cs_tab_2"],
+  );
+  const order = stripe.calls.map((c) => c.method);
+  assert.ok(order.lastIndexOf("checkout.sessions.expire") < order.indexOf("checkout.sessions.create"), "old sessions close before the new one opens");
+});
+
+test("checkout: pilot users and admins can't start a paid subscription", async () => {
+  const saved = process.env.PILOT_EMAILS;
+  process.env.PILOT_EMAILS = "pilot@example.com";
+  try {
+    const deps = userDeps({ email: "Pilot@Example.com" });
+    const res = await handleCheckoutRequest(post("/api/billing/checkout", { interval: "monthly" }), deps);
+    assert.equal(res.status, 409);
+    assert.equal(deps.stripeApi.calls.length, 0);
+  } finally {
+    if (saved === undefined) delete process.env.PILOT_EMAILS;
+    else process.env.PILOT_EMAILS = saved;
+  }
+});
+
+test("checkout: asks for EU withdrawal consent by default, linking the terms when SITE_URL is set", () => {
+  const params = buildCheckoutParams(billingConfig(), input);
+  assert.deepEqual(params.consent_collection, { terms_of_service: "required" });
+  const message = (config: ReturnType<typeof billingConfig>) => {
+    const text = buildCheckoutParams(config, input).custom_text?.terms_of_service_acceptance;
+    return text && "message" in text ? text.message : "";
+  };
+  assert.match(message(billingConfig()), /right of withdrawal/);
+  assert.doesNotMatch(message(billingConfig()), /\]\(/, "no link without a site URL");
+  assert.match(message(billingConfig({ SITE_URL: "https://feectory.example" })), /\[Terms of Service\]\(https:\/\/feectory\.example\/tos\)/);
+  assert.equal(message(billingConfig({ SITE_URL: "https://feectory.example", STRIPE_WITHDRAWAL_CONSENT_TEXT: "Custom." })), "Custom.");
+
+  const off = buildCheckoutParams(billingConfig({ STRIPE_WITHDRAWAL_CONSENT: "false" }), input);
   assert.equal(off.consent_collection, undefined);
   assert.equal(off.custom_text, undefined);
 });
 
 test("checkout: turns on Stripe Tax, VAT number collection and address collection from config", () => {
-  const plain = buildCheckoutParams(billingConfig(), { user, interval: "monthly", existing: null, origin: ORIGIN });
+  const plain = buildCheckoutParams(billingConfig(), input);
   assert.deepEqual(plain.automatic_tax, { enabled: false });
   assert.equal(plain.tax_id_collection, undefined);
   assert.equal(plain.billing_address_collection, "auto");
+  assert.equal(plain.customer_update, undefined);
 
-  const taxed = buildCheckoutParams(billingConfig({ STRIPE_AUTOMATIC_TAX: "true", STRIPE_TAX_ID_COLLECTION: "true" }), {
-    user,
-    interval: "monthly",
-    existing: null,
-    origin: ORIGIN,
-  });
+  const taxed = buildCheckoutParams(billingConfig({ STRIPE_AUTOMATIC_TAX: "true", STRIPE_TAX_ID_COLLECTION: "true" }), input);
   assert.deepEqual(taxed.automatic_tax, { enabled: true });
   assert.deepEqual(taxed.tax_id_collection, { enabled: true });
   assert.equal(taxed.billing_address_collection, "required");
+  assert.deepEqual(taxed.customer_update, { address: "auto", name: "auto" });
 });
 
-test("checkout: a returning customer reuses their Stripe customer and gets no second trial", () => {
+test("checkout: a trial is only added when the user is eligible", () => {
+  const config = billingConfig({ STRIPE_TRIAL_DAYS: "14" });
+  assert.equal(buildCheckoutParams(config, input).subscription_data?.trial_period_days, 14);
+  assert.equal(buildCheckoutParams(config, { ...input, trialEligible: false }).subscription_data?.trial_period_days, undefined);
+});
+
+test("checkout: a returning customer from our own table reuses that customer and gets no trial", async () => {
   const existing = subscriptionRecord({ status: "canceled", stripe_customer_id: "cus_old" });
-  const params = buildCheckoutParams(billingConfig({ STRIPE_TRIAL_DAYS: "14", STRIPE_AUTOMATIC_TAX: "true" }), { user, interval: "monthly", existing, origin: ORIGIN });
+  const deps = userDeps({ existing, env: { STRIPE_TRIAL_DAYS: "14" } });
+  await handleCheckoutRequest(post("/api/billing/checkout", { interval: "monthly" }), deps);
+  const params = created(deps.stripeApi, "checkout.sessions.create");
   assert.equal(params.customer, "cus_old");
-  assert.equal(params.customer_email, undefined);
-  assert.deepEqual(params.customer_update, { address: "auto", name: "auto" });
   assert.deepEqual(params.subscription_data, { metadata: { user_id: USER_ID } });
+  assert.equal(deps.stripeApi.calls.some((c) => c.method === "customers.create"), false);
 });
 
 test("checkout: uses SITE_URL for return links when set", async () => {
   const deps = userDeps({ env: { SITE_URL: "https://feectory.example" } });
   const res = await handleCheckoutRequest(post("/api/billing/checkout", { interval: "monthly" }), deps);
   assert.equal(res.status, 200);
-  assert.match(String(created(deps.stripeApi, "checkout.sessions.create").success_url), /^https:\/\/feectory\.example\/dashboard\/settings/);
+  assert.match(String(created(deps.stripeApi, "checkout.sessions.create").success_url), /^https:\/\/feectory\.example\/billing\?/);
 });
 
 test("checkout: rejects a missing or unconfigured interval", async () => {
@@ -202,6 +293,13 @@ test("portal: ignores flows it doesn't allow", async () => {
   const deps = userDeps({ existing: subscriptionRecord() });
   await handlePortalRequest(post("/api/billing/portal", { flow: "subscription_cancel" }), deps);
   assert.equal(created(deps.stripeApi, "billingPortal.sessions.create").flow_data, undefined);
+});
+
+test("portal: works for a customer saved before their first subscription", async () => {
+  const deps = userDeps({ existing: null, store: new MemoryStore([], { [USER_ID]: "cus_saved" }) });
+  const res = await handlePortalRequest(post("/api/billing/portal"), deps);
+  assert.equal(res.status, 200);
+  assert.equal(created(deps.stripeApi, "billingPortal.sessions.create").customer, "cus_saved");
 });
 
 test("portal: needs a signed-in user with a Stripe customer", async () => {

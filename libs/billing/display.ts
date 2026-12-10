@@ -1,7 +1,7 @@
 // What the billing settings page shows. Plain data, built on the server and
 // passed to the client view, plus the wording for each subscription state.
 
-import { needsPaymentFix } from "./access";
+import { isEntitledStatus, needsPaymentFix } from "./access";
 import type { BillingInterval } from "./config";
 
 /** The subscription fields the page needs. */
@@ -136,4 +136,33 @@ export function describeSubscription(sub: SubscriptionSummary): PlanDescription 
     default:
       return { statusLabel, tone: "neutral", detail: "This subscription is not active", warning: null };
   }
+}
+
+export interface BillingSections {
+  /** The note after coming back from Checkout. */
+  checkoutNotice: "subscribed" | "pending" | "canceled" | null;
+  /** A failed-payment warning with a link to fix it. */
+  warning: string | null;
+  showCurrentPlan: boolean;
+  showPilotPlan: boolean;
+  /** The subscribe card. Hidden while a just-paid checkout is still being confirmed. */
+  showSubscribe: boolean;
+  /** True when the user can use the workspace. */
+  hasAccess: boolean;
+}
+
+/** Which parts of the billing page to show. */
+export function billingSections(view: Extract<BillingView, { mode: "enabled" }>): BillingSections {
+  const { subscription, comped, checkout } = view;
+  const entitled = isEntitledStatus(subscription?.status);
+  const hasAccess = entitled || comped;
+  const pending = checkout === "success" && !hasAccess;
+  return {
+    checkoutNotice: checkout === "success" ? (pending ? "pending" : "subscribed") : checkout === "canceled" ? "canceled" : null,
+    warning: subscription ? describeSubscription(subscription).warning : null,
+    showCurrentPlan: !!subscription,
+    showPilotPlan: comped && !entitled,
+    showSubscribe: !hasAccess && !pending && view.plans.length > 0,
+    hasAccess,
+  };
 }

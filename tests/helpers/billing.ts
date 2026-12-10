@@ -77,16 +77,27 @@ export function subscriptionRecord(overrides: Partial<SubscriptionRecord> = {}):
 /** In-memory SubscriptionStore that records what happened. */
 export class MemoryStore implements SubscriptionStore {
   rows = new Map<string, SubscriptionRecord>();
+  customers = new Map<string, string>();
   events = new Map<string, string>();
   upserts: SubscriptionRecord[] = [];
 
-  constructor(rows: SubscriptionRecord[] = []) {
+  constructor(rows: SubscriptionRecord[] = [], customers: Record<string, string> = {}) {
     for (const row of rows) this.rows.set(row.user_id, row);
+    for (const [userId, customerId] of Object.entries(customers)) this.customers.set(userId, customerId);
   }
   async getByUser(userId: string) {
     return this.rows.get(userId) ?? null;
   }
+  async getCustomerId(userId: string) {
+    return this.customers.get(userId) ?? null;
+  }
+  async claimCustomerId(userId: string, customerId: string) {
+    // Like the database's insert-if-missing: the first customer saved wins.
+    if (!this.customers.has(userId)) this.customers.set(userId, customerId);
+    return this.customers.get(userId)!;
+  }
   async findUserIdByCustomer(customerId: string) {
+    for (const [userId, id] of this.customers) if (id === customerId) return userId;
     for (const row of this.rows.values()) if (row.stripe_customer_id === customerId) return row.user_id;
     return null;
   }
@@ -113,16 +124,36 @@ export function fakeStripe(
     subscriptions?: Record<string, Stripe.Subscription>;
     sessions?: Record<string, Stripe.Checkout.Session>;
     prices?: Record<string, Partial<Stripe.Price>>;
+    /** What `subscriptions.list` returns for each customer. */
+    customerSubscriptions?: Record<string, { id: string; status: Stripe.Subscription.Status }[]>;
+    /** What `checkout.sessions.list` returns for each customer. */
+    openSessions?: Record<string, string[]>;
+    /** Prefix for customers this fake creates (default "cus_new_"). */
+    customerPrefix?: string;
     fail?: boolean;
   } = {},
 ): FakeStripe {
+  let customers = 0;
   const calls: FakeStripe["calls"] = [];
   const maybeFail = () => {
     if (options.fail) throw new Error("Stripe is down");
   };
   return {
     calls,
+    customers: {
+      async create(params, requestOptions) {
+        calls.push({ method: "customers.create", args: { params, options: requestOptions } });
+        maybeFail();
+        customers += 1;
+        return { id: `${options.customerPrefix ?? "cus_new_"}${customers}` };
+      },
+    },
     subscriptions: {
+      async list(params) {
+        calls.push({ method: "subscriptions.list", args: params });
+        maybeFail();
+        return { data: options.customerSubscriptions?.[String(params.customer)] ?? [] };
+      },
       async retrieve(id) {
         calls.push({ method: "subscriptions.retrieve", args: id });
         maybeFail();
@@ -137,6 +168,16 @@ export function fakeStripe(
           calls.push({ method: "checkout.sessions.create", args: params });
           maybeFail();
           return { id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1" };
+        },
+        async list(params) {
+          calls.push({ method: "checkout.sessions.list", args: params });
+          maybeFail();
+          return { data: (options.openSessions?.[String(params.customer)] ?? []).map((id) => ({ id, status: "open" as const })) };
+        },
+        async expire(id) {
+          calls.push({ method: "checkout.sessions.expire", args: id });
+          maybeFail();
+          return { id, status: "expired" };
         },
         async retrieve(id) {
           calls.push({ method: "checkout.sessions.retrieve", args: id });

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 // Middleware sends signed-in users who are not on the pilot list here when
-// billing is off. With billing on, they subscribe from the billing page instead.
+// billing is off. With billing on, they subscribe at /billing instead.
 export default async function AccessPending() {
   const supabase = await createClient();
   const {
@@ -24,7 +24,7 @@ export default async function AccessPending() {
 
   if (!user) redirect(config.auth.loginUrl);
   if (hasPilotAccess(user)) redirect(config.auth.callbackUrl);
-  if (billingEnabled()) redirect(routes.settings);
+  if (billingEnabled()) redirect(routes.billing);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-fc-panel px-4 text-fc-ink">

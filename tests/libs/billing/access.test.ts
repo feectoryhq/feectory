@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { SUBSCRIPTION_STATUSES, canUseWorkspace, isBillingPage, isEntitledStatus, needsPaymentFix, workspaceRedirect } from "@/libs/billing/access";
+import { existsSync, readFileSync } from "node:fs";
+import { SUBSCRIPTION_STATUSES, canUseWorkspace, isEntitledStatus, needsPaymentFix, workspaceRedirect } from "@/libs/billing/access";
+import { routes } from "@/libs/dashboard/routes";
 
 const saved = { pilot: process.env.PILOT_EMAILS, admin: process.env.ADMIN_EMAILS };
 
@@ -60,8 +62,8 @@ test("billing off: access is exactly the pilot list, and subscriptions are never
   const s = status("active");
   assert.equal(await canUseWorkspace({ user: customer, billingEnabled: false, loadStatus: s.load }), false);
   assert.equal(s.calls.count, 0);
-  assert.equal(await workspaceRedirect("/dashboard", { user: customer, billingEnabled: false, loadStatus: s.load }), "/access-pending");
-  assert.equal(await workspaceRedirect("/dashboard", { user: pilot, billingEnabled: false, loadStatus: s.load }), null);
+  assert.equal(await workspaceRedirect({ user: customer, billingEnabled: false, loadStatus: s.load }), "/access-pending");
+  assert.equal(await workspaceRedirect({ user: pilot, billingEnabled: false, loadStatus: s.load }), null);
 });
 
 test("billing on: pilot users and admins still have access without paying", async () => {
@@ -83,26 +85,30 @@ test("billing on: customers need a working subscription", async () => {
 test("signed-out visitors never have access and go to sign-in", async () => {
   const s = status("active");
   assert.equal(await canUseWorkspace({ user: null, billingEnabled: true, loadStatus: s.load }), false);
-  assert.equal(await workspaceRedirect("/dashboard/apps", { user: null, billingEnabled: true, loadStatus: s.load }), "/signin");
-  assert.equal(await workspaceRedirect("/dashboard/settings", { user: null, billingEnabled: false, loadStatus: s.load }), "/signin");
+  assert.equal(await workspaceRedirect({ user: null, billingEnabled: true, loadStatus: s.load }), "/signin");
+  assert.equal(await workspaceRedirect({ user: null, billingEnabled: false, loadStatus: s.load }), "/signin");
   assert.equal(s.calls.count, 0);
 });
 
-test("billing on: users without a plan can only reach the billing page", async () => {
-  const input = { user: customer, billingEnabled: true, loadStatus: status("unpaid").load };
-  assert.equal(await workspaceRedirect("/dashboard", input), "/dashboard/settings");
-  assert.equal(await workspaceRedirect("/dashboard/library/abc", input), "/dashboard/settings");
-  assert.equal(await workspaceRedirect("/dashboard/settings/profile", input), "/dashboard/settings");
-  assert.equal(await workspaceRedirect("/dashboard/settings", input), null);
-  assert.equal(await workspaceRedirect("/dashboard/settings/", input), null);
+test("billing on: users without a plan are sent to /billing, which no /dashboard page is exempt from", async () => {
+  // workspaceRedirect takes no path: the middleware applies it to every /dashboard request, settings included.
+  assert.equal(workspaceRedirect.length, 1);
+  for (const value of ["unpaid", "canceled", "incomplete", "incomplete_expired", "paused", "some_future_status", null]) {
+    assert.equal(await workspaceRedirect({ user: customer, billingEnabled: true, loadStatus: status(value).load }), "/billing", String(value));
+  }
+});
+
+test("users without a plan never get the dashboard layout, which carries the catalog", () => {
+  // /billing must live outside app/dashboard, whose layout calls getCatalog()…
+  assert.equal(routes.billing.startsWith("/dashboard"), false);
+  const page = `app${routes.billing}/page.tsx`;
+  assert.ok(existsSync(page), `${page} exists`);
+  assert.equal(existsSync(`app${routes.billing}/layout.tsx`), false, "no layout of its own that could load data");
+  // …and the page itself must not load catalog data.
+  assert.doesNotMatch(readFileSync(page, "utf8"), /libs\/catalog|getCatalog|CatalogContext/);
+  assert.match(readFileSync("app/dashboard/layout.tsx", "utf8"), /getCatalog\(\)/, "the dashboard layout is the one that loads the catalog");
 });
 
 test("billing on: subscribers pass through", async () => {
-  assert.equal(await workspaceRedirect("/dashboard/projects", { user: customer, billingEnabled: true, loadStatus: status("past_due").load }), null);
-});
-
-test("only the exact billing page counts as the billing page", () => {
-  assert.equal(isBillingPage("/dashboard/settings"), true);
-  assert.equal(isBillingPage("/dashboard/settings/connections"), false);
-  assert.equal(isBillingPage("/dashboard/settingsx"), false);
+  assert.equal(await workspaceRedirect({ user: customer, billingEnabled: true, loadStatus: status("past_due").load }), null);
 });

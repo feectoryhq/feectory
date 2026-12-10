@@ -15,6 +15,9 @@ export const routes = {
   settings: "/dashboard/settings",
   settingsProfile: "/dashboard/settings/profile",
   settingsConnections: "/dashboard/settings/connections",
+  // Subscribe page for signed-in users without a plan. Outside /dashboard on
+  // purpose: the dashboard layout loads the whole catalog.
+  billing: "/billing",
   // Public, read-only view of a shared collection.
   sharedCollection: (token: string) => `/share/${token}`,
 };

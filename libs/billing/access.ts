@@ -8,8 +8,10 @@
 // - Billing on: a subscription that is active, trialing or past_due gives
 //   access. past_due is the grace period while Stripe retries a failed
 //   payment, so users keep working while they fix their card. Anything else
-//   (unpaid, canceled, incomplete, paused, no subscription) only reaches the
-//   billing page, where they can subscribe or fix their payment.
+//   (unpaid, canceled, incomplete, paused, no subscription) is sent to
+//   /billing, outside /dashboard, where they can subscribe or fix their
+//   payment. No /dashboard page is open to them: the dashboard layout sends
+//   the whole catalog to the browser.
 //
 // No dependencies beyond pilot-access, so middleware can import it.
 
@@ -51,19 +53,13 @@ export async function canUseWorkspace({ user, billingEnabled, loadStatus }: Acce
   return isEntitledStatus(await loadStatus());
 }
 
-/** The billing page stays open to signed-in users without a plan, so they can subscribe. */
-export function isBillingPage(pathname: string): boolean {
-  return pathname === routes.settings || pathname === `${routes.settings}/`;
-}
-
 /**
  * Where to send a /dashboard request, or null to let it through.
  * `loadStatus` reads the user's subscription; it's skipped for pilot users
  * and when billing is off.
  */
-export async function workspaceRedirect(pathname: string, input: AccessInput): Promise<string | null> {
+export async function workspaceRedirect(input: AccessInput): Promise<string | null> {
   if (!input.user) return "/signin";
   if (await canUseWorkspace(input)) return null;
-  if (!input.billingEnabled) return "/access-pending";
-  return isBillingPage(pathname) ? null : routes.settings;
+  return input.billingEnabled ? routes.billing : "/access-pending";
 }

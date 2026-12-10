@@ -53,6 +53,7 @@ export async function userBillingDeps(): Promise<UserBillingDeps> {
     stripe: stripeFor,
     getUser: () => currentUser(supabase),
     loadSubscription: (userId) => loadOwnSubscription(supabase, userId),
+    store: adminStore,
   };
 }
 

@@ -57,7 +57,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   // subscription is only read for them (see libs/billing/access.ts).
   const { pathname } = request.nextUrl;
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
-    const target = await workspaceRedirect(pathname, {
+    const target = await workspaceRedirect({
       user,
       billingEnabled: isBillingEnabled(process.env),
       loadStatus: async () => (user ? (await loadOwnSubscription(supabase, user.id))?.status ?? null : null),

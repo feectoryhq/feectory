@@ -3,6 +3,8 @@
 // tested with plain Request objects and fakes.
 
 import type Stripe from "stripe";
+import { hasPilotAccess } from "@/libs/pilot-access";
+import { routes } from "@/libs/dashboard/routes";
 import { isEntitledStatus } from "./access";
 import { BillingConfigError, parseInterval, type BillingConfig, type BillingInterval, type BillingSettings } from "./config";
 import { verifyWebhookEvent, WebhookSignatureError, type StripeApi } from "./stripe";
@@ -20,14 +22,18 @@ export interface BillingDeps {
   stripe(config: BillingConfig): StripeApi;
 }
 
-export interface UserBillingDeps extends BillingDeps {
+export interface StoreDeps {
+  /** Service-role storage for customers and subscriptions. */
+  store(config: BillingConfig): SubscriptionStore;
+}
+
+export interface UserBillingDeps extends BillingDeps, StoreDeps {
   getUser(): Promise<BillingUser | null>;
+  /** The user's own subscription row, read with their session. */
   loadSubscription(userId: string): Promise<SubscriptionRecord | null>;
 }
 
-export interface WebhookRouteDeps extends BillingDeps {
-  store(config: BillingConfig): SubscriptionStore;
-}
+export interface WebhookRouteDeps extends BillingDeps, StoreDeps {}
 
 const NO_STORE = { "cache-control": "no-store" };
 
@@ -92,20 +98,23 @@ async function prepareUserRequest(req: Request, deps: UserBillingDeps): Promise<
 export interface CheckoutInput {
   user: BillingUser;
   interval: BillingInterval;
-  existing: SubscriptionRecord | null;
+  /** The user's Stripe customer, created before the first checkout. */
+  customerId: string;
+  /** False once the customer has had any subscription: one free trial per person. */
+  trialEligible: boolean;
   origin: string;
 }
 
 /** The Stripe Checkout session for a new subscription. */
-export function buildCheckoutParams(config: BillingConfig, { user, interval, existing, origin }: CheckoutInput): Stripe.Checkout.SessionCreateParams {
+export function buildCheckoutParams(config: BillingConfig, { user, interval, customerId, trialEligible, origin }: CheckoutInput): Stripe.Checkout.SessionCreateParams {
   const price = config.prices[interval];
   if (!price) throw new Error(`No price configured for ${interval}`);
-  // One free trial per person: only on their first subscription.
-  const trialDays = existing ? 0 : config.trialDays;
+  const trialDays = trialEligible ? config.trialDays : 0;
   const collectsTax = config.automaticTax || config.taxIdCollection;
 
   const params: Stripe.Checkout.SessionCreateParams = {
     mode: "subscription",
+    customer: customerId,
     line_items: [{ price, quantity: 1 }],
     client_reference_id: user.id,
     metadata: { user_id: user.id },
@@ -113,23 +122,16 @@ export function buildCheckoutParams(config: BillingConfig, { user, interval, exi
       metadata: { user_id: user.id },
       ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
     },
-    success_url: `${origin}/dashboard/settings?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/dashboard/settings?checkout=canceled`,
+    success_url: `${origin}${routes.billing}?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}${routes.billing}?checkout=canceled`,
     allow_promotion_codes: config.allowPromotionCodes || undefined,
     automatic_tax: { enabled: config.automaticTax },
     tax_id_collection: config.taxIdCollection ? { enabled: true } : undefined,
     // VAT depends on where the customer is, so ask for their address.
     billing_address_collection: config.automaticTax ? "required" : "auto",
+    // Save the address and business name entered at checkout on the customer.
+    customer_update: collectsTax ? { address: "auto", name: "auto" } : undefined,
   };
-
-  // Reuse the Stripe customer from an earlier subscription, so invoices and
-  // payment methods stay in one place.
-  if (existing?.stripe_customer_id) {
-    params.customer = existing.stripe_customer_id;
-    if (collectsTax) params.customer_update = { address: "auto", name: "auto" };
-  } else if (user.email) {
-    params.customer_email = user.email;
-  }
 
   if (config.withdrawalConsent) {
     params.consent_collection = { terms_of_service: "required" };
@@ -138,22 +140,53 @@ export function buildCheckoutParams(config: BillingConfig, { user, interval, exi
   return params;
 }
 
+/**
+ * The user's Stripe customer: from their subscription, else the one saved
+ * earlier, else a new one. The idempotency key makes concurrent requests get
+ * the same customer from Stripe, and the database keeps the first one saved.
+ */
+async function ensureCustomer(stripe: StripeApi, store: SubscriptionStore, user: BillingUser, existing: SubscriptionRecord | null): Promise<string> {
+  const known = existing?.stripe_customer_id || (await store.getCustomerId(user.id));
+  if (known) return known;
+  const customer = await stripe.customers.create(
+    { email: user.email ?? undefined, metadata: { user_id: user.id } },
+    { idempotencyKey: `feectory-customer-${user.id}` },
+  );
+  return store.claimCustomerId(user.id, customer.id);
+}
+
+const ALREADY_SUBSCRIBED = "You already have a subscription. Manage it from the billing portal.";
+
 /** POST /api/billing/checkout with `{ "interval": "monthly" | "yearly" }`. Returns `{ url }`. */
 export async function handleCheckoutRequest(req: Request, deps: UserBillingDeps): Promise<Response> {
   const prepared = await prepareUserRequest(req, deps);
   if (prepared instanceof Response) return prepared;
   const { config, user, body } = prepared;
 
+  if (hasPilotAccess(user)) return error(409, "Your account has pilot access, so there's nothing to pay.");
+
   const interval = parseInterval(config, body.interval);
   if (!interval) return error(400, "Choose a billing period that is available.");
 
   const existing = await deps.loadSubscription(user.id);
-  if (existing && isEntitledStatus(existing.status)) {
-    return error(409, "You already have a subscription. Manage it from the billing portal.");
-  }
+  if (existing && isEntitledStatus(existing.status)) return error(409, ALREADY_SUBSCRIBED);
 
   try {
-    const session = await deps.stripe(config).checkout.sessions.create(buildCheckoutParams(config, { user, interval, existing, origin: appOrigin(config, req) }));
+    const stripe = deps.stripe(config);
+    const customerId = await ensureCustomer(stripe, deps.store(config), user, existing);
+
+    // Our table only learns about a subscription from the webhook, which may
+    // not have arrived yet, so ask Stripe directly.
+    const subscriptions = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 });
+    if (subscriptions.data.some((sub) => isEntitledStatus(sub.status))) return error(409, ALREADY_SUBSCRIBED);
+
+    // A checkout left open in another tab could still be paid. Close it so
+    // only this one can create a subscription.
+    const open = await stripe.checkout.sessions.list({ customer: customerId, status: "open", limit: 100 });
+    await Promise.all(open.data.map((session) => stripe.checkout.sessions.expire(session.id)));
+
+    const trialEligible = !existing && subscriptions.data.length === 0;
+    const session = await stripe.checkout.sessions.create(buildCheckoutParams(config, { user, interval, customerId, trialEligible, origin: appOrigin(config, req) }));
     if (!session.url) throw new Error(`Checkout session ${session.id} has no URL`);
     return json({ url: session.url });
   } catch (e) {
@@ -172,11 +205,18 @@ export async function handlePortalRequest(req: Request, deps: UserBillingDeps): 
   const { config, user, body } = prepared;
 
   const existing = await deps.loadSubscription(user.id);
-  if (!existing?.stripe_customer_id) return error(409, "There is no billing account for you yet. Subscribe first.");
+  let customerId: string | null;
+  try {
+    customerId = existing?.stripe_customer_id || (await deps.store(config).getCustomerId(user.id));
+  } catch (e) {
+    console.error("Could not read the billing customer:", e instanceof Error ? e.message : e);
+    return error(502, "Could not open the billing portal. Please try again.");
+  }
+  if (!customerId) return error(409, "There is no billing account for you yet. Subscribe first.");
 
   const flow = (PORTAL_FLOWS as readonly unknown[]).includes(body.flow) ? (body.flow as (typeof PORTAL_FLOWS)[number]) : null;
   const params: Stripe.BillingPortal.SessionCreateParams = {
-    customer: existing.stripe_customer_id,
+    customer: customerId,
     return_url: `${appOrigin(config, req)}/dashboard/settings`,
   };
   if (config.portalConfigurationId) params.configuration = config.portalConfigurationId;

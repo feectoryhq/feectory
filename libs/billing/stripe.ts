@@ -6,11 +6,17 @@ import Stripe from "stripe";
 
 /** The parts of the Stripe API billing uses, so tests can pass a fake. */
 export interface StripeApi {
-  subscriptions: { retrieve(id: string): Promise<Stripe.Subscription> };
+  customers: { create(params: Stripe.CustomerCreateParams, options?: { idempotencyKey?: string }): Promise<{ id: string }> };
+  subscriptions: {
+    retrieve(id: string): Promise<Stripe.Subscription>;
+    list(params: Stripe.SubscriptionListParams): Promise<{ data: Pick<Stripe.Subscription, "id" | "status">[] }>;
+  };
   checkout: {
     sessions: {
       create(params: Stripe.Checkout.SessionCreateParams): Promise<{ id: string; url: string | null }>;
       retrieve(id: string): Promise<Stripe.Checkout.Session>;
+      list(params: Stripe.Checkout.SessionListParams): Promise<{ data: Pick<Stripe.Checkout.Session, "id" | "status">[] }>;
+      expire(id: string): Promise<unknown>;
     };
   };
   billingPortal: { sessions: { create(params: Stripe.BillingPortal.SessionCreateParams): Promise<{ url: string }> } };

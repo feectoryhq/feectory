@@ -137,15 +137,15 @@ Open `/signin` to log in. Only addresses listed in `PILOT_EMAILS` or `ADMIN_EMAI
 
 ### Billing with Stripe (optional)
 
-Billing is off until `STRIPE_SECRET_KEY` is set, so a self-hosted copy has no paywall: access stays with `PILOT_EMAILS` and `ADMIN_EMAILS`. With it on, those lists still get in for free, and everyone else subscribes from **Settings → Subscription & billing** through Stripe Checkout and manages their plan, card, invoices and cancellation in the Stripe Customer Portal. Prices, trial length and tax handling all come from the environment (see the Billing section of `.env.example`); nothing is hardcoded.
+Billing is off until `STRIPE_SECRET_KEY` is set, so a self-hosted copy has no paywall: access stays with `PILOT_EMAILS` and `ADMIN_EMAILS`. With it on, those lists still get in for free, and everyone else is sent to `/billing` to subscribe through Stripe Checkout and manages their plan, card, invoices and cancellation in the Stripe Customer Portal. Prices, trial length and tax handling all come from the environment (see the Billing section of `.env.example`); nothing is hardcoded.
 
 1. In Stripe, create a product with a recurring monthly and/or yearly price and put the price ids in `STRIPE_PRICE_MONTHLY` / `STRIPE_PRICE_YEARLY`.
 2. Add a webhook endpoint for `<SITE_URL>/api/billing/webhook` with these events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
-3. Set `SUPABASE_SERVICE_ROLE_KEY`: the webhook writes subscriptions with it, and users can only read their own row.
+3. Set `SUPABASE_SERVICE_ROLE_KEY`: checkout saves each user's Stripe customer with it and the webhook writes subscriptions with it; users can only read their own subscription.
 4. Turn on the Customer Portal (Settings → Billing → Customer portal) with payment method updates, invoice history, cancellation and, if you offer both, switching between the monthly and yearly prices.
-5. For EU VAT, set up Stripe Tax and set `STRIPE_AUTOMATIC_TAX=true`; `STRIPE_TAX_ID_COLLECTION=true` lets businesses enter a VAT number. Checkout asks customers to consent to immediate access and acknowledge losing the EU right of withdrawal unless `STRIPE_WITHDRAWAL_CONSENT=false`; this needs a Terms of Service URL in Stripe's public details.
+5. For EU VAT, set up Stripe Tax and set `STRIPE_AUTOMATIC_TAX=true`; `STRIPE_TAX_ID_COLLECTION=true` lets businesses enter a VAT number. Checkout asks customers to consent to immediate access and acknowledge losing the EU right of withdrawal unless `STRIPE_WITHDRAWAL_CONSENT=false`; this needs a Terms of Service URL in Stripe's public details, and with `SITE_URL` set the checkbox text links to `/tos`.
 
-Subscriptions that are active, trialing or `past_due` (the grace period while Stripe retries a failed card) open the workspace; `past_due` users see a banner linking straight to the payment form. Unpaid, canceled or incomplete subscriptions only reach the billing page. The check runs on the server, in the middleware and in `/api/media`. Locally, forward events with `stripe listen --forward-to localhost:3000/api/billing/webhook` and use test-mode keys.
+Subscriptions that are active, trialing or `past_due` (the grace period while Stripe retries a failed card) open the workspace; `past_due` users see a banner linking straight to the payment form. Unpaid, canceled or incomplete subscriptions are sent to `/billing`, which is outside `/dashboard` so they never receive the catalog. The check runs on the server, in the middleware and in `/api/media`. Locally, forward events with `stripe listen --forward-to localhost:3000/api/billing/webhook` and use test-mode keys.
 
 ### Deploy on Cloudflare Workers
 

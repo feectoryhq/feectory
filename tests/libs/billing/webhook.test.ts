@@ -168,3 +168,25 @@ test("unhandled event types are acknowledged without touching storage", async ()
   assert.equal(result.result?.outcome, "ignored");
   assert.equal(store.events.size, 0);
 });
+
+test("reads the subscription from older invoice payloads too", async () => {
+  const legacy = { id: "in_old", object: "invoice", parent: null, subscription: "sub_1" } as unknown as Stripe.Invoice;
+  assert.equal(invoiceSubscriptionId(legacy), "sub_1");
+  const d = deps({ sub_1: stripeSubscription({ status: "past_due" }) });
+  await handleStripeEvent(stripeEvent("invoice.payment_failed", legacy), d);
+  assert.equal((await d.store.getByUser(USER_ID))?.status, "past_due");
+});
+
+test("a status Stripe adds later is saved as-is instead of failing the webhook", async () => {
+  const d = deps({ sub_1: stripeSubscription({ status: "on_hold" }) });
+  const result = await processWebhookEvent(stripeEvent("customer.subscription.updated", { id: "sub_1" }, "evt_new_status"), d);
+  assert.deepEqual(result.result, { outcome: "saved", userId: USER_ID, status: "on_hold" });
+  assert.equal(d.store.events.has("evt_new_status"), true, "acknowledged, so Stripe stops retrying");
+});
+
+test("finds the user through a customer saved before checkout", async () => {
+  const store = new MemoryStore([], { [OTHER_USER_ID]: "cus_1" });
+  const d = deps({ sub_1: stripeSubscription({ metadata: {} }) }, store);
+  const result = await handleStripeEvent(stripeEvent("customer.subscription.created", { id: "sub_1" }), d);
+  assert.deepEqual(result, { outcome: "saved", userId: OTHER_USER_ID, status: "active" });
+});

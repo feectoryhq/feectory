@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeSubscription, formatDate, formatPrice, planName, type SubscriptionSummary } from "@/libs/billing/display";
+import { billingSections, describeSubscription, formatDate, formatPrice, planName, type BillingView, type SubscriptionSummary } from "@/libs/billing/display";
 
 function summary(overrides: Partial<SubscriptionSummary> = {}): SubscriptionSummary {
   return {
@@ -71,4 +71,56 @@ test("ended and unknown subscriptions say they aren't active", () => {
   assert.match(describeSubscription(summary({ status: "incomplete" })).warning ?? "", /Finish the payment/);
   assert.equal(describeSubscription(summary({ status: "paused" })).detail, "This subscription is not active");
   assert.equal(describeSubscription(summary({ status: "brand_new" })).statusLabel, "brand_new");
+});
+
+type EnabledView = Extract<BillingView, { mode: "enabled" }>;
+
+function view(overrides: Partial<EnabledView> = {}): EnabledView {
+  return { mode: "enabled", comped: false, subscription: null, plans: [{ interval: "monthly", price: "€12.00 per month" }], trialDays: 0, checkout: null, automaticTax: false, ...overrides };
+}
+
+test("a new user sees the subscribe card", () => {
+  assert.deepEqual(billingSections(view()), {
+    checkoutNotice: null,
+    warning: null,
+    showCurrentPlan: false,
+    showPilotPlan: false,
+    showSubscribe: true,
+    hasAccess: false,
+  });
+});
+
+test("while a just-paid checkout is being confirmed, the subscribe card is hidden", () => {
+  const pending = billingSections(view({ checkout: "success" }));
+  assert.equal(pending.checkoutNotice, "pending");
+  assert.equal(pending.showSubscribe, false);
+  // Same when an old, ended subscription is still the one on file.
+  const returning = billingSections(view({ checkout: "success", subscription: summary({ status: "canceled" }) }));
+  assert.equal(returning.checkoutNotice, "pending");
+  assert.equal(returning.showSubscribe, false);
+});
+
+test("once the webhook lands, the success notice confirms the plan", () => {
+  const done = billingSections(view({ checkout: "success", subscription: summary({ status: "trialing" }), plans: [] }));
+  assert.equal(done.checkoutNotice, "subscribed");
+  assert.equal(done.showCurrentPlan, true);
+  assert.equal(done.showSubscribe, false);
+  assert.equal(done.hasAccess, true);
+});
+
+test("a canceled checkout still offers to subscribe", () => {
+  const canceled = billingSections(view({ checkout: "canceled" }));
+  assert.equal(canceled.checkoutNotice, "canceled");
+  assert.equal(canceled.showSubscribe, true);
+});
+
+test("failed payments show the warning next to the plan, and pilot users see their free plan", () => {
+  const unpaid = billingSections(view({ subscription: summary({ status: "unpaid" }) }));
+  assert.match(unpaid.warning ?? "", /locked/);
+  assert.equal(unpaid.showCurrentPlan, true);
+  assert.equal(unpaid.showSubscribe, true, "unpaid users may start over with a new plan");
+  const pilot = billingSections(view({ comped: true, plans: [] }));
+  assert.equal(pilot.showPilotPlan, true);
+  assert.equal(pilot.showSubscribe, false);
+  assert.equal(pilot.hasAccess, true);
 });

@@ -81,9 +81,13 @@ export async function syncCheckoutSession(session: Stripe.Checkout.Session, deps
   });
 }
 
-/** The subscription an invoice was for (API 2025-03-31 and later keep it under `parent`). */
+/**
+ * The subscription an invoice was for. API versions from 2025-03-31 keep it
+ * under `parent`; older webhook endpoints still send the top-level field.
+ */
 export function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
-  return idOf(invoice.parent?.subscription_details?.subscription);
+  const legacy = (invoice as { subscription?: string | { id: string } | null }).subscription;
+  return idOf(invoice.parent?.subscription_details?.subscription) ?? idOf(legacy);
 }
 
 /** Applies one verified event. Unknown event types are ignored. */

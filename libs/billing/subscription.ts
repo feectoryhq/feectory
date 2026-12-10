@@ -6,7 +6,11 @@ import type Stripe from "stripe";
 import { isEntitledStatus } from "./access";
 import type { BillingConfig, BillingInterval } from "./config";
 
-/** A row of public.subscriptions. Dates are ISO strings. */
+/**
+ * A row of public.subscriptions. Dates are ISO strings. `status` is stored as
+ * Stripe sends it, so a status Stripe adds later is saved (and, being unknown,
+ * gives no access) instead of failing the webhook forever.
+ */
 export interface SubscriptionRecord {
   user_id: string;
   stripe_customer_id: string;
@@ -93,6 +97,13 @@ export function intervalForPrice(config: BillingConfig, priceId: string | null):
 /** Storage used by the webhook. A fake in tests, Supabase (service role) in the app. */
 export interface SubscriptionStore {
   getByUser(userId: string): Promise<SubscriptionRecord | null>;
+  /** The Stripe customer saved for a user before their first checkout, if any. */
+  getCustomerId(userId: string): Promise<string | null>;
+  /**
+   * Saves `customerId` as the user's Stripe customer unless one is already
+   * saved, and returns whichever is stored, so concurrent checkouts share one.
+   */
+  claimCustomerId(userId: string, customerId: string): Promise<string>;
   findUserIdByCustomer(customerId: string): Promise<string | null>;
   upsert(record: SubscriptionRecord): Promise<void>;
   hasProcessedEvent(eventId: string): Promise<boolean>;
@@ -105,16 +116,36 @@ function fail(action: string, error: { message?: string; code?: string }): never
 
 /** The store backed by Supabase. Pass a service-role client: these tables have no write policies. */
 export function createSupabaseSubscriptionStore(supabase: SupabaseClient): SubscriptionStore {
+  async function getCustomerId(userId: string): Promise<string | null> {
+    const { data, error } = await supabase.from("billing_customers").select("stripe_customer_id").eq("user_id", userId).maybeSingle();
+    if (error) fail("read the billing customer", error);
+    return (data as { stripe_customer_id: string } | null)?.stripe_customer_id ?? null;
+  }
+
   return {
     async getByUser(userId) {
       const { data, error } = await supabase.from("subscriptions").select(SUBSCRIPTION_COLUMNS).eq("user_id", userId).maybeSingle();
       if (error) fail("read the subscription", error);
       return (data as SubscriptionRecord | null) ?? null;
     },
+    getCustomerId,
+    async claimCustomerId(userId, customerId) {
+      const { error } = await supabase
+        .from("billing_customers")
+        .upsert({ user_id: userId, stripe_customer_id: customerId }, { onConflict: "user_id", ignoreDuplicates: true });
+      if (error) fail("save the billing customer", error);
+      const stored = await getCustomerId(userId);
+      if (!stored) throw new Error("Could not save the billing customer");
+      return stored;
+    },
     async findUserIdByCustomer(customerId) {
-      const { data, error } = await supabase.from("subscriptions").select("user_id").eq("stripe_customer_id", customerId).maybeSingle();
-      if (error) fail("look up the customer", error);
-      return (data as { user_id: string } | null)?.user_id ?? null;
+      for (const table of ["billing_customers", "subscriptions"]) {
+        const { data, error } = await supabase.from(table).select("user_id").eq("stripe_customer_id", customerId).maybeSingle();
+        if (error) fail("look up the customer", error);
+        const userId = (data as { user_id: string } | null)?.user_id;
+        if (userId) return userId;
+      }
+      return null;
     },
     async upsert(record) {
       const { error } = await supabase.from("subscriptions").upsert(record, { onConflict: "user_id" });
