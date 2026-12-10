@@ -1,17 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/libs/supabase/server";
-import config from "@/config";
+import { safeNextPath } from "@/libs/safe-redirect";
 
 export const dynamic = "force-dynamic";
 
 // Supabase sends users here after an OAuth sign-in or an email link. Exchange
-// the code (or verify the email token) for a session, then open the app at
-// `config.auth.callbackUrl`.
+// the code (or verify the email token) for a session, then open `next` when it
+// is a safe path (e.g. an OAuth consent request), or the dashboard.
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const requestUrl = new URL(req.url);
   const code = requestUrl.searchParams.get("code");
   const tokenHash = requestUrl.searchParams.get("token_hash");
   const type = requestUrl.searchParams.get("type");
+  // The query is attacker-controlled, so `next` is checked again here.
+  const rawNext = requestUrl.searchParams.get("next");
+  const next = safeNextPath(rawNext);
   const supabase = await createClient();
 
   let error: Error | null;
@@ -24,8 +27,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 
   if (error) {
-    return NextResponse.redirect(requestUrl.origin + "/signin?error=callback");
+    const keepNext = rawNext ? `&next=${encodeURIComponent(next)}` : "";
+    return NextResponse.redirect(requestUrl.origin + "/signin?error=callback" + keepNext);
   }
 
-  return NextResponse.redirect(requestUrl.origin + config.auth.callbackUrl);
+  return NextResponse.redirect(requestUrl.origin + next);
 }

@@ -3,16 +3,18 @@ import { NextResponse, type NextRequest } from "next/server";
 import { workspaceRedirect } from "@/libs/billing/access";
 import { isBillingEnabled } from "@/libs/billing/config";
 import { loadOwnSubscription } from "@/libs/billing/subscription";
+import { signInPath } from "@/libs/safe-redirect";
 
 // Redirect while keeping any refreshed auth cookies Supabase just set.
 function redirectTo(
   request: NextRequest,
   pathname: string,
   supabaseResponse: NextResponse,
+  search = "",
 ): NextResponse {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
-  url.search = "";
+  url.search = search;
   const response = NextResponse.redirect(url);
   supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
   return response;
@@ -63,6 +65,13 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       loadStatus: async () => (user ? (await loadOwnSubscription(supabase, user.id))?.status ?? null : null),
     });
     if (target) return redirectTo(request, target, supabaseResponse);
+  }
+
+  // The OAuth consent page needs a signed-in user; sign-in brings them back
+  // with the authorization request (`?authorization_id=…`) intact.
+  if (pathname === "/oauth/consent" && !user) {
+    const [signIn, query] = signInPath(`${pathname}${request.nextUrl.search}`).split("?");
+    return redirectTo(request, signIn, supabaseResponse, `?${query}`);
   }
 
   // /admin checks admin rights itself (and 404s for everyone else); signed-out
