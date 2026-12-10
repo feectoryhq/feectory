@@ -1,35 +1,48 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
-import { BILLING_PERIODS, CURRENT_PLAN, INVOICES, PAYMENT_METHOD, PLANS, PRICE_PLACEHOLDER, USAGE } from "@/libs/dashboard/settings-data";
-import type { BillingPeriod, Plan } from "@/libs/dashboard/settings-data";
+import type { KeyboardEvent, ReactNode } from "react";
+import type { BillingInterval } from "@/libs/billing/config";
+import { INTERVAL_LABELS, describeSubscription, planName } from "@/libs/billing/display";
+import type { BillingView, PlanOption, SubscriptionSummary } from "@/libs/billing/display";
+import { isEntitledStatus } from "@/libs/billing/access";
+import config from "@/config";
 import { Button, SectionLabel, cx } from "../ui";
-import { CheckIcon } from "../icons";
+import { openBillingPortal, startCheckout } from "../billing/actions";
 import SettingsFrame from "./SettingsFrame";
-import { CardOutlineIcon, SectionHeader, SettingsCard, StatePill, UsageBar, comingSoon } from "./parts";
+import { CardOutlineIcon, SectionHeader, SettingsCard, StatePill } from "./parts";
 
-// Billing is not connected yet: every plan or payment action shows this note
-// instead of opening checkout.
-const BILLING_SOON = "Billing is coming soon. No changes were made to your plan.";
+type EnabledView = Extract<BillingView, { mode: "enabled" }>;
 
-function PeriodToggle({ value, onChange }: { value: BillingPeriod; onChange: (value: BillingPeriod) => void }) {
+// Runs a billing action, disabling its button until the browser leaves for Stripe.
+function useBusy() {
+  const [busy, setBusy] = useState(false);
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    await action();
+    setBusy(false);
+  };
+  return [busy, run] as const;
+}
+
+function PeriodToggle({ options, value, onChange }: { options: BillingInterval[]; value: BillingInterval; onChange: (value: BillingInterval) => void }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
     e.preventDefault();
     const dir = e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1;
-    const next = (index + dir + BILLING_PERIODS.length) % BILLING_PERIODS.length;
-    onChange(BILLING_PERIODS[next].value);
+    const next = (index + dir + options.length) % options.length;
+    onChange(options[next]);
     refs.current[next]?.focus();
   }
   return (
     <div role="radiogroup" aria-label="Billing period" className="inline-flex gap-1 rounded-full bg-fc-chip p-1">
-      {BILLING_PERIODS.map((p, i) => {
-        const on = p.value === value;
+      {options.map((interval, i) => {
+        const on = interval === value;
         return (
           <button
-            key={p.value}
+            key={interval}
             ref={(el) => {
               refs.current[i] = el;
             }}
@@ -37,14 +50,14 @@ function PeriodToggle({ value, onChange }: { value: BillingPeriod; onChange: (va
             role="radio"
             aria-checked={on}
             tabIndex={on ? 0 : -1}
-            onClick={() => onChange(p.value)}
+            onClick={() => onChange(interval)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cx(
               "h-8 rounded-full border px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
               on ? "border-fc-field bg-white text-fc-ink" : "border-transparent bg-transparent text-[#5F5F6B] hover:text-fc-ink"
             )}
           >
-            {p.label}
+            {INTERVAL_LABELS[interval].name}
           </button>
         );
       })}
@@ -52,150 +65,163 @@ function PeriodToggle({ value, onChange }: { value: BillingPeriod; onChange: (va
   );
 }
 
-function CurrentPlan() {
+function Notice({ tone, title, children, action }: { tone: "info" | "warning"; title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div
+      role={tone === "warning" ? "alert" : "status"}
+      className={cx(
+        "flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border px-5 py-4 text-sm",
+        tone === "warning" ? "border-[#F1D9A6] bg-[#FFF8EA] text-[#6B4300]" : "border-fc-line bg-fc-panel text-fc-ink-2"
+      )}
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <strong className="font-semibold">{title}</strong>
+        {children && <span>{children}</span>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function PaymentWarning({ message }: { message: string }) {
+  const [busy, run] = useBusy();
+  return (
+    <Notice
+      tone="warning"
+      title="Payment needed"
+      action={
+        <Button variant="primary" disabled={busy} onClick={() => run(() => openBillingPortal("payment_method_update"))}>
+          <CardOutlineIcon size={18} />
+          Update payment method
+        </Button>
+      }
+    >
+      {message}
+    </Notice>
+  );
+}
+
+function CheckoutNotice({ checkout, entitled }: { checkout: EnabledView["checkout"]; entitled: boolean }) {
+  const router = useRouter();
+  if (checkout === "canceled") {
+    return <Notice tone="info" title="Checkout canceled">No changes were made and you weren&apos;t charged.</Notice>;
+  }
+  if (checkout !== "success") return null;
+  if (entitled) return <Notice tone="info" title="You're subscribed">Thanks! Your plan is active and the whole workspace is open.</Notice>;
+  return (
+    <Notice
+      tone="info"
+      title="Confirming your payment"
+      action={
+        <Button size="sm" onClick={() => router.refresh()}>
+          Refresh
+        </Button>
+      }
+    >
+      Stripe is still confirming your subscription. This usually takes a few seconds.
+    </Notice>
+  );
+}
+
+function CurrentPlan({ subscription }: { subscription: SubscriptionSummary }) {
+  const [busy, run] = useBusy();
+  const plan = describeSubscription(subscription);
   return (
     <SettingsCard aria-label="Current plan" className="flex flex-wrap items-start justify-between gap-6 p-5 md:p-6">
       <div className="flex flex-col gap-2.5">
         <SectionLabel as="span">Current plan</SectionLabel>
         <div className="flex items-center gap-2.5">
-          <span className="text-2xl font-semibold tracking-[-0.02em]">{CURRENT_PLAN.name}</span>
-          <StatePill>{CURRENT_PLAN.status}</StatePill>
+          <span className="text-2xl font-semibold tracking-[-0.02em]">{planName(subscription.interval)}</span>
+          <StatePill tone={plan.tone}>{plan.statusLabel}</StatePill>
         </div>
-        <span className="text-sm text-fc-ink-2">{CURRENT_PLAN.summary}</span>
+        <span className="text-sm text-fc-ink-2">{plan.detail}</span>
       </div>
-      <div className="flex gap-2">
-        <Button variant="ghost" className="text-fc-ink-3" onClick={() => comingSoon(BILLING_SOON)}>
-          Cancel plan
-        </Button>
-        <Button variant="primary" onClick={() => comingSoon(BILLING_SOON)}>
-          Change plan
-        </Button>
+      <Button variant="primary" disabled={busy} onClick={() => run(() => openBillingPortal())}>
+        Manage billing
+      </Button>
+      <p className="m-0 basis-full border-t border-fc-line-soft pt-4 text-[13px] text-fc-muted">
+        Change your plan, update your payment method, download invoices or cancel in the Stripe billing portal.
+      </p>
+    </SettingsCard>
+  );
+}
+
+function Subscribe({ plans, trialDays, automaticTax, returning }: { plans: PlanOption[]; trialDays: number; automaticTax: boolean; returning: boolean }) {
+  const [interval, setPeriod] = useState<BillingInterval>(plans[0].interval);
+  const [busy, run] = useBusy();
+  const plan = plans.find((p) => p.interval === interval) ?? plans[0];
+  return (
+    <SettingsCard aria-labelledby="subscribe-heading" className="flex flex-col gap-5 p-5 md:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <SectionHeader
+          id="subscribe-heading"
+          title={returning ? "Subscribe again" : `Subscribe to ${config.appName}`}
+          description="Full access to the library, apps, collections, projects, hooks and slideshows."
+        />
+        {plans.length > 1 && <PeriodToggle options={plans.map((p) => p.interval)} value={interval} onChange={setPeriod} />}
       </div>
-      <div className="grid basis-full grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-4 border-t border-fc-line-soft pt-5">
-        {USAGE.map((u) => (
-          <UsageBar key={u.label} {...u} />
-        ))}
+      <div className="flex flex-col gap-1">
+        <span className="text-2xl font-semibold tracking-[-0.02em]">{plan.price ?? "Price shown at checkout"}</span>
+        <span className="text-[13px] text-fc-muted">
+          {trialDays > 0 ? `${trialDays}-day free trial, then billed ${INTERVAL_LABELS[plan.interval].name.toLowerCase()}. ` : `Billed ${INTERVAL_LABELS[plan.interval].name.toLowerCase()}. `}
+          {automaticTax ? "VAT is added at checkout where it applies. " : ""}
+          Cancel anytime from the billing portal.
+        </span>
+      </div>
+      <div>
+        <Button variant="primary" disabled={busy} onClick={() => run(() => startCheckout(plan.interval))}>
+          {trialDays > 0 ? "Start free trial" : "Subscribe"}
+        </Button>
       </div>
     </SettingsCard>
   );
 }
 
-function PlanCard({ plan, per }: { plan: Plan; per: string }) {
+function EnabledBilling({ billing }: { billing: EnabledView }) {
+  const { subscription, comped } = billing;
+  const entitled = isEntitledStatus(subscription?.status);
+  const warning = subscription ? describeSubscription(subscription).warning : null;
   return (
-    <div
-      className={cx(
-        "flex flex-col gap-3.5 rounded-2xl border bg-white p-5",
-        plan.current ? "border-fc-accent shadow-fc-focus" : "border-fc-line"
+    <>
+      <CheckoutNotice checkout={billing.checkout} entitled={entitled || comped} />
+      {warning && <PaymentWarning message={warning} />}
+      {subscription && <CurrentPlan subscription={subscription} />}
+      {comped && !entitled && (
+        <SettingsCard aria-label="Current plan" className="flex flex-col gap-2.5 p-5 md:p-6">
+          <SectionLabel as="span">Current plan</SectionLabel>
+          <span className="text-2xl font-semibold tracking-[-0.02em]">Pilot access</span>
+          <span className="text-sm text-fc-ink-2">Your account is on the pilot list, so the whole workspace is included at no charge.</span>
+        </SettingsCard>
       )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="m-0 text-base font-semibold">{plan.name}</h3>
-        {plan.current && (
-          <StatePill tone="accent" small>
-            Current
-          </StatePill>
-        )}
-      </div>
-      <span className="text-sm text-fc-ink-2">
-        {PRICE_PLACEHOLDER} {per}
-      </span>
-      <span className="text-[13px] leading-[19px] text-fc-muted">{plan.desc}</span>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[13px] text-fc-ink-2">
-        {plan.features.map((f) => (
-          <li key={f} className="flex gap-2">
-            <CheckIcon size={16} className="shrink-0 text-fc-accent" />
-            {f}
-          </li>
-        ))}
-      </ul>
-      {plan.current ? (
-        <Button size="md" disabled className="mt-auto h-[38px] w-full disabled:text-fc-muted">
-          {plan.cta}
-        </Button>
-      ) : (
-        <Button
-          variant={plan.highlight ? "primary" : "secondary"}
-          className="mt-auto h-[38px] w-full"
-          aria-label={`${plan.cta} to ${plan.name}`}
-          onClick={() => comingSoon(BILLING_SOON)}
-        >
-          {plan.cta}
-        </Button>
+      {!comped && !entitled && billing.plans.length > 0 && (
+        <Subscribe plans={billing.plans} trialDays={billing.trialDays} automaticTax={billing.automaticTax} returning={!!subscription} />
       )}
-    </div>
+    </>
   );
 }
 
-function Plans() {
-  const [period, setPeriod] = useState<BillingPeriod>("monthly");
-  const per = BILLING_PERIODS.find((p) => p.value === period)!.per;
-  return (
-    <section aria-labelledby="plans-heading" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="plans-heading" className="m-0 text-[17px] font-semibold">
-          Plans
-        </h2>
-        <PeriodToggle value={period} onChange={setPeriod} />
-      </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
-        {PLANS.map((plan) => (
-          <PlanCard key={plan.id} plan={plan} per={per} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function PaymentAndInvoices() {
-  return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4">
-      <SettingsCard aria-labelledby="payment-heading" className="flex flex-col gap-3.5 p-5">
-        <SectionHeader id="payment-heading" title="Payment method" size="sm" />
-        <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="inline-flex h-[30px] w-11 shrink-0 items-center justify-center rounded-md border border-fc-field bg-fc-panel text-fc-ink-3">
-            <CardOutlineIcon />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-sm font-medium">{PAYMENT_METHOD.label}</span>
-            <span className="text-xs text-fc-muted">{PAYMENT_METHOD.expires}</span>
-          </span>
-          <Button size="sm" className="h-[34px] rounded-[9px]" aria-label="Update payment method" onClick={() => comingSoon(BILLING_SOON)}>
-            Update
-          </Button>
-        </div>
-        <span className="text-[13px] text-fc-muted">Invoices go to the billing email set by the workspace owner.</span>
-      </SettingsCard>
-      <SettingsCard aria-labelledby="invoices-heading" className="flex flex-col gap-1.5 p-5">
-        <SectionHeader id="invoices-heading" title="Invoices" size="sm" className="mb-1.5" />
-        <ul className="m-0 flex list-none flex-col p-0">
-          {INVOICES.map((v) => (
-            <li key={v.id} className="flex items-center gap-3 border-b border-fc-line-soft py-2 text-sm last:border-b-0">
-              <span className="flex-1">{v.date}</span>
-              <StatePill dot={false} small>
-                Paid
-              </StatePill>
-              <button
-                type="button"
-                aria-label={`Download invoice PDF for ${v.date}`}
-                onClick={() => comingSoon("Invoice downloads are coming soon.")}
-                className="rounded text-[13px] font-medium text-fc-accent hover:text-fc-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
-              >
-                PDF
-              </button>
-            </li>
-          ))}
-        </ul>
-      </SettingsCard>
-    </div>
-  );
-}
-
-export default function SubscriptionView() {
+export default function SubscriptionView({ billing }: { billing: BillingView }) {
   return (
     <SettingsFrame section="billing">
-      <CurrentPlan />
-      <Plans />
-      <PaymentAndInvoices />
+      {billing.mode === "enabled" ? (
+        <EnabledBilling billing={billing} />
+      ) : (
+        <SettingsCard aria-labelledby="billing-heading" className="p-5 md:p-6">
+          {billing.mode === "disabled" ? (
+            <SectionHeader
+              id="billing-heading"
+              title="Billing is off"
+              description="This deployment doesn't charge for access. Everyone who can sign in to the workspace has every feature."
+            />
+          ) : (
+            <SectionHeader
+              id="billing-heading"
+              title="Billing is unavailable"
+              description={`Billing can't be shown right now. Please try again later, or contact ${config.supportEmail}.`}
+            />
+          )}
+        </SettingsCard>
+      )}
     </SettingsFrame>
   );
 }

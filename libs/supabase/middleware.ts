@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { hasPilotAccess } from "@/libs/pilot-access";
+import { workspaceRedirect } from "@/libs/billing/access";
+import { isBillingEnabled } from "@/libs/billing/config";
+import { loadOwnSubscription } from "@/libs/billing/subscription";
 
 // Redirect while keeping any refreshed auth cookies Supabase just set.
 function redirectTo(
@@ -51,9 +53,16 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
 
   // The workspace is gated here, on every request (including client-side
   // navigations and prefetches), so its pages can be static and prefetched.
-  if (request.nextUrl.pathname === "/dashboard" || request.nextUrl.pathname.startsWith("/dashboard/")) {
-    if (!user) return redirectTo(request, "/signin", supabaseResponse);
-    if (!hasPilotAccess(user)) return redirectTo(request, "/access-pending", supabaseResponse);
+  // With billing on, users outside the pilot list need a working plan; the
+  // subscription is only read for them (see libs/billing/access.ts).
+  const { pathname } = request.nextUrl;
+  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
+    const target = await workspaceRedirect(pathname, {
+      user,
+      billingEnabled: isBillingEnabled(process.env),
+      loadStatus: async () => (user ? (await loadOwnSubscription(supabase, user.id))?.status ?? null : null),
+    });
+    if (target) return redirectTo(request, target, supabaseResponse);
   }
 
   // /admin checks admin rights itself (and 404s for everyone else); signed-out

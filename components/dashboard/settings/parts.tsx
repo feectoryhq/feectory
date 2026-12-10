@@ -2,7 +2,6 @@
 
 import type { FormHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import toast from "react-hot-toast";
-import type { UsageStat } from "@/libs/dashboard/settings-data";
 import { cx } from "../ui";
 
 // Small building blocks shared by the settings screens.
@@ -39,12 +38,13 @@ export function SectionHeader({ title, description, id, size = "lg", className }
   );
 }
 
-type StateTone = "success" | "neutral" | "accent";
+type StateTone = "success" | "neutral" | "accent" | "warning";
 
 const STATE_TONES: Record<StateTone, { bg: string; fg: string; dot: string | null }> = {
   success: { bg: "bg-[#E6F6EC]", fg: "text-[#1D6B3C]", dot: "bg-[#2E9E5B]" },
   neutral: { bg: "bg-fc-line-soft", fg: "text-fc-ink-2", dot: "bg-[#8A8A96]" },
   accent: { bg: "bg-fc-accent-tint", fg: "text-fc-accent-ink", dot: null },
+  warning: { bg: "bg-[#FFF4E0]", fg: "text-[#8A5200]", dot: "bg-[#E59A1A]" },
 };
 
 // Rounded status pill (Active, Connected, Paid, Current…).
@@ -70,20 +70,6 @@ export function StatePill({ tone = "success", dot = true, small, children }: Sta
       {dot && t.dot && <span aria-hidden="true" className={cx("h-1.5 w-1.5 rounded-full", t.dot)} />}
       {children}
     </span>
-  );
-}
-
-export function UsageBar({ label, value, pct }: UsageStat) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex justify-between gap-3 text-[13px]">
-        <span className="font-medium text-fc-ink-2">{label}</span>
-        <span className="tabular-nums text-fc-muted">{value}</span>
-      </div>
-      <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-valuetext={value} className="h-1.5 overflow-hidden rounded-full bg-fc-skel-2">
-        <div className="h-1.5 rounded-full bg-fc-accent" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
   );
 }
 

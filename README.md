@@ -64,7 +64,7 @@ This repository is the Feectory app itself. What isn't open is the curated catal
 |---|---|---|
 | **Library content** | The curated catalog of real ads and organic posts, maintained by the Feectory team | Fictional demo data out of the box, or your own catalog through a [Data API](#bring-your-own-catalog) |
 | **Media** | Hosted video, thumbnails and platform embeds | Whatever your Data API serves; demo items show coloured cards |
-| **Access** | Invite-only pilot; [join the waitlist](https://feectory.com/#waitlist) | Anyone you list in `PILOT_EMAILS` or `ADMIN_EMAILS` |
+| **Access** | Invite-only pilot; [join the waitlist](https://feectory.com/#waitlist) | Anyone you list in `PILOT_EMAILS` or `ADMIN_EMAILS`; billing is off unless you [add Stripe keys](#billing-with-stripe-optional) |
 | **Accounts and data** | Hosted by Feectory | Your own Supabase project; your data stays with you |
 | **Updates** | Automatic | Pull new versions and apply migrations yourself |
 | **Cost** | See [feectory.com](https://feectory.com) | Free (AGPL-3.0); you pay for your own hosting and Supabase |
@@ -87,7 +87,7 @@ The app reads library content only through a `CatalogProvider` (`libs/catalog/ty
 - `empty`: no content at all, useful for checking empty states.
 - `api`: a Data API over HTTP (`libs/catalog/api.ts`), set with `CATALOG_API_URL` and `CATALOG_API_KEY`. The key is only used on the server.
 
-Hosted media always goes through `/api/media/<item>/<variant>`, which checks access and redirects to a short-lived signed link from the provider. Video needs a signed-in user with pilot access; thumbnails and posters are public so shared collections can show them.
+Hosted media always goes through `/api/media/<item>/<variant>`, which checks access and redirects to a short-lived signed link from the provider. Video needs a signed-in user with workspace access (the pilot list or, with billing on, a working plan); thumbnails and posters are public so shared collections can show them.
 
 ### Bring your own catalog
 
@@ -130,10 +130,22 @@ Open `/signin` to log in. Only addresses listed in `PILOT_EMAILS` or `ADMIN_EMAI
    supabase db push
    ```
 
-   This creates the per-user workspace tables, the collection share-link function and the waitlist table.
+   This creates the per-user workspace tables, the collection share-link function, the waitlist table and the billing tables (unused while billing is off).
 2. In Supabase Auth, add your local and production `/api/auth/callback` URLs as allowed redirects and configure email delivery.
 3. For sign-in links, set the **Magic Link** email template link to `<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email">Sign in</a>`. If new users sign up through email, use the same link in **Confirm Signup** with `type=signup`.
 4. Google sign-in is optional: enable the Google provider in Supabase and set `NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED=true`.
+
+### Billing with Stripe (optional)
+
+Billing is off until `STRIPE_SECRET_KEY` is set, so a self-hosted copy has no paywall: access stays with `PILOT_EMAILS` and `ADMIN_EMAILS`. With it on, those lists still get in for free, and everyone else subscribes from **Settings → Subscription & billing** through Stripe Checkout and manages their plan, card, invoices and cancellation in the Stripe Customer Portal. Prices, trial length and tax handling all come from the environment (see the Billing section of `.env.example`); nothing is hardcoded.
+
+1. In Stripe, create a product with a recurring monthly and/or yearly price and put the price ids in `STRIPE_PRICE_MONTHLY` / `STRIPE_PRICE_YEARLY`.
+2. Add a webhook endpoint for `<SITE_URL>/api/billing/webhook` with these events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+3. Set `SUPABASE_SERVICE_ROLE_KEY`: the webhook writes subscriptions with it, and users can only read their own row.
+4. Turn on the Customer Portal (Settings → Billing → Customer portal) with payment method updates, invoice history, cancellation and, if you offer both, switching between the monthly and yearly prices.
+5. For EU VAT, set up Stripe Tax and set `STRIPE_AUTOMATIC_TAX=true`; `STRIPE_TAX_ID_COLLECTION=true` lets businesses enter a VAT number. Checkout asks customers to consent to immediate access and acknowledge losing the EU right of withdrawal unless `STRIPE_WITHDRAWAL_CONSENT=false`; this needs a Terms of Service URL in Stripe's public details.
+
+Subscriptions that are active, trialing or `past_due` (the grace period while Stripe retries a failed card) open the workspace; `past_due` users see a banner linking straight to the payment form. Unpaid, canceled or incomplete subscriptions only reach the billing page. The check runs on the server, in the middleware and in `/api/media`. Locally, forward events with `stripe listen --forward-to localhost:3000/api/billing/webhook` and use test-mode keys.
 
 ### Deploy on Cloudflare Workers
 

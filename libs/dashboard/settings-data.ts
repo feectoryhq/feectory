@@ -1,6 +1,5 @@
-// Sample data for the settings screens, taken from the design handoff.
-// Billing is not wired up yet: prices stay as the [PRICE] placeholder and
-// every plan or payment action only explains that billing is coming soon.
+// Settings navigation, and sample data for the connections screen taken from
+// the design handoff. Billing data comes from Stripe (libs/billing).
 import { routes } from "./routes";
 
 export type SettingsSection = "profile" | "billing" | "connections";
@@ -30,92 +29,6 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
 ];
 
 export const SETTINGS_LABELS: Record<string, string> = Object.fromEntries(SETTINGS_NAV.flatMap((g) => g.items).map((i) => [i.id, i.label]));
-
-/* ---------- Subscription ---------- */
-
-export const PRICE_PLACEHOLDER = "[PRICE]";
-
-export const CURRENT_PLAN = {
-  name: "Pro",
-  status: "Active",
-  summary: `${PRICE_PLACEHOLDER} per month · billed monthly · renews Dec 26, 2026`,
-};
-
-export interface UsageStat {
-  label: string;
-  value: string;
-  /** 0–100. */
-  pct: number;
-}
-
-export type BillingPeriod = "monthly" | "yearly";
-
-export interface BillingPeriodOption {
-  value: BillingPeriod;
-  label: string;
-  /** Price suffix, e.g. "per month". */
-  per: string;
-}
-
-export interface Plan {
-  id: string;
-  name: string;
-  desc: string;
-  features: string[];
-  cta: string;
-  current?: boolean;
-  highlight?: boolean;
-}
-
-export interface Invoice {
-  id: string;
-  date: string;
-}
-
-export const USAGE: UsageStat[] = [
-  { label: "Saved items", value: "1,240 of 5,000", pct: 25 },
-  { label: "AI hook renders this month", value: "38 of 100", pct: 38 },
-  { label: "Seats", value: "3 of 5", pct: 60 },
-];
-
-export const BILLING_PERIODS: BillingPeriodOption[] = [
-  { value: "monthly", label: "Monthly", per: "per month" },
-  { value: "yearly", label: "Yearly", per: "per year" },
-];
-
-export const PLANS: Plan[] = [
-  {
-    id: "starter",
-    name: "Starter",
-    desc: "For solo founders studying a few apps.",
-    features: ["500 saved items", "10 collections", "20 AI hook renders a month"],
-    cta: "Downgrade",
-  },
-  {
-    id: "pro",
-    name: "Pro",
-    desc: "For small teams making content every week.",
-    features: ["5,000 saved items", "Unlimited collections", "100 AI hook renders a month", "Claude and Codex connections"],
-    current: true,
-    cta: "Current plan",
-  },
-  {
-    id: "team",
-    name: "Team",
-    desc: "For agencies running several clients.",
-    features: ["Unlimited saved items", "Client workspaces", "500 AI hook renders a month", "Priority support"],
-    cta: "Upgrade",
-    highlight: true,
-  },
-];
-
-export const PAYMENT_METHOD = { label: "Card ending 4242", expires: "Expires 08/28" };
-
-export const INVOICES: Invoice[] = [
-  { id: "inv-2026-11", date: "Nov 26, 2026" },
-  { id: "inv-2026-10", date: "Oct 26, 2026" },
-  { id: "inv-2026-09", date: "Sep 26, 2026" },
-];
 
 /* ---------- Connections ---------- */
 
