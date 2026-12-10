@@ -108,6 +108,8 @@ export interface Project {
   hookIds: string[];
   slideshowIds: string[];
   updatedAt: string;
+  /** Drafts saved to the project (by an assistant through MCP). */
+  draftCount?: number;
 }
 
 /** A project with the display fields the screens use. */
@@ -119,7 +121,17 @@ export interface ProjectView extends Omit<Project, "targetApp"> {
   owner: string;
 }
 
-export type ProjectPatch = Partial<Omit<Project, "id" | "updatedAt">>;
+export type ProjectPatch = Partial<Omit<Project, "id" | "updatedAt" | "draftCount">>;
+
+/**
+ * Project fields saved with a plain update (last writer wins). The brief and
+ * the reference lists change through field-level calls instead, so an edit
+ * here never writes back a stale copy of what an assistant saved.
+ */
+export type ProjectScalarPatch = Partial<Pick<Project, "name" | "status" | "format" | "targetApp">>;
+
+/** A project's list of attached IDs. */
+export type ProjectListField = "refIds" | "hookIds" | "slideshowIds";
 
 export interface NewProjectFields {
   name?: string;
@@ -267,7 +279,13 @@ export interface Workspace {
   projects: ProjectView[];
   getProject: (id: string) => ProjectView | null;
   createProject: (fields: NewProjectFields) => string;
-  updateProject: (id: string, patch: ProjectPatch) => void;
+  updateProject: (id: string, patch: ProjectScalarPatch) => void;
+  /** Saves one brief field; detects edits made elsewhere since the brief loaded. */
+  saveBriefField: (id: string, key: keyof ProjectBrief, text: string) => void;
+  /** Adds IDs to one of a project's lists (start or end); IDs already there stay put. */
+  addToProject: (id: string, field: ProjectListField, ids: string[], options?: { prepend?: boolean; use?: ReferenceUse }) => void;
+  removeFromProject: (id: string, field: ProjectListField, ids: string[]) => void;
+  setReferenceUse: (id: string, itemId: string, use: ReferenceUse | "") => void;
   deleteProject: (id: string) => void;
   isFollowing: (slug: string) => boolean;
   toggleFollow: (slug: string) => void;

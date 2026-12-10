@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { PostgrestError, User } from "@supabase/supabase-js";
 import toast from "react-hot-toast";
 import { createClient } from "@/libs/supabase/client";
+import { BRIEF_CONFLICT_MESSAGE, BriefRevisions, LIST_COLUMNS, addIds, parseBriefResult, removeIds, shouldReload, updateUses } from "@/libs/dashboard/workspace-writes";
 import { useCatalog } from "./CatalogContext";
 import type {
   Collection,
@@ -13,7 +14,10 @@ import type {
   NewCollectionOptions,
   NewProjectFields,
   Project,
+  ProjectBrief,
+  ProjectListField,
   ProjectPatch,
+  ProjectScalarPatch,
   ProjectStatus,
   ProjectView,
   ReferenceUse,
@@ -27,6 +31,11 @@ import type {
 // Every change shows at once and is written in the background, one request at
 // a time so they reach the database in order. If a write fails, the workspace
 // reloads from the database so the screen never shows something unsaved.
+//
+// Project briefs and reference lists change through field-level RPCs, never by
+// writing back whole values, so edits made elsewhere (e.g. by an assistant
+// through MCP) survive. The workspace also reloads when the tab regains focus,
+// so those edits show up without a manual refresh.
 
 // Links pasted with "Add link" stay in this browser until the curated catalog
 // replaces them.
@@ -63,10 +72,12 @@ interface ProjectRow {
   ref_uses: Record<string, ReferenceUse>;
   hook_ids: string[];
   slideshow_ids: string[];
+  brief_rev?: number;
   updated_at: string;
+  project_drafts?: { count: number }[];
 }
 
-type ProjectColumn = Exclude<keyof ProjectRow, "id" | "updated_at">;
+type ProjectColumn = Exclude<keyof ProjectRow, "id" | "updated_at" | "brief_rev" | "project_drafts">;
 
 // A write returns one Supabase response, several, or (when it stops early) one.
 type WriteResult = { error: PostgrestError | null };
@@ -111,6 +122,7 @@ function projectFromRow(row: ProjectRow): Project {
     hookIds: row.hook_ids,
     slideshowIds: row.slideshow_ids,
     updatedAt: row.updated_at,
+    draftCount: row.project_drafts?.[0]?.count ?? 0,
   };
 }
 
@@ -171,6 +183,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [user, setUser] = useState<WorkspaceUser | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
+  // Writes queued but not finished; reloads wait for zero. A Promise's state
+  // can't be inspected, so this is counted separately.
+  const pendingWrites = useRef(0);
+  // Bumped when a write is queued, so a reload that started before it is dropped.
+  const writeSeq = useRef(0);
+  const lastLoad = useRef(0);
+  const briefRevs = useRef(new BriefRevisions());
   const userId = user?.id;
 
   // The middleware has already verified the user for this request, so the
@@ -189,15 +208,20 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, [supabase]);
 
-  const load = useCallback(async () => {
+  // `background` reloads (on focus) are dropped when a write happened meanwhile.
+  const load = useCallback(async ({ background = false }: { background?: boolean } = {}) => {
+    const seq = writeSeq.current;
+    lastLoad.current = Date.now();
     const [saved, collections, projects, follows] = await Promise.all([
       supabase.from("saved_items").select("item_id, saved_at").order("saved_at", { ascending: false }),
       supabase.from("collections").select("id, name, description, share_token, updated_at, collection_items (item_id, added_at)").order("updated_at", { ascending: false }),
-      supabase.from("projects").select("*").order("updated_at", { ascending: false }),
+      supabase.from("projects").select("*, project_drafts(count)").order("updated_at", { ascending: false }),
       supabase.from("app_follows").select("app_slug").order("followed_at"),
     ]);
     const error = saved.error || collections.error || projects.error || follows.error;
     if (error) throw error;
+    if (background && (pendingWrites.current > 0 || writeSeq.current !== seq)) return;
+    briefRevs.current.reset((projects.data as ProjectRow[]).map((p) => [p.id, p.brief_rev ?? 0]));
     setData({
       saved: (saved.data as { item_id: string }[]).map((r) => r.item_id),
       collections: (collections.data as CollectionRow[]).map(collectionFromRow),
@@ -226,6 +250,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   // reload so local state matches the database again.
   const write = useCallback(
     (run: WriteRun) => {
+      pendingWrites.current += 1;
+      writeSeq.current += 1;
       queue.current = queue.current
         .then(async () => {
           const results = ([] as WriteResult[]).concat(await run());
@@ -236,10 +262,30 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           console.error("Workspace write failed", error);
           toast.error("Could not save your change");
           return load().catch(() => {});
+        })
+        .finally(() => {
+          pendingWrites.current -= 1;
         });
     },
     [load]
   );
+
+  // Pick up changes made elsewhere (another tab, or an assistant through MCP)
+  // when the person comes back to this tab.
+  useEffect(() => {
+    if (!userId || !hydrated) return;
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      if (!shouldReload({ now: Date.now(), lastLoad: lastLoad.current, pendingWrites: pendingWrites.current })) return;
+      load({ background: true }).catch(() => {});
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [userId, hydrated, load]);
 
   // Links pasted with "Add link".
   useEffect(() => {
@@ -366,13 +412,84 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   );
 
   const updateProject = useCallback(
-    (id: string, patch: ProjectPatch) => {
+    (id: string, patch: ProjectScalarPatch) => {
       const row = projectColumns(patch);
       if (Object.keys(row).length === 0) return;
       setData((d) => ({ ...d, projects: d.projects.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: new Date().toISOString() } : p)) }));
       write(() => supabase.from("projects").update(row).eq("id", id));
     },
     [supabase, write]
+  );
+
+  const patchProject = useCallback((id: string, change: (p: Project) => Partial<Project>) => {
+    setData((d) => ({ ...d, projects: d.projects.map((p) => (p.id === id ? { ...p, ...change(p), updatedAt: new Date().toISOString() } : p)) }));
+  }, []);
+
+  const saveBriefField = useCallback(
+    (id: string, key: keyof ProjectBrief, text: string) => {
+      patchProject(id, (p) => ({ brief: { ...p.brief, [key]: text } }));
+      const expected = briefRevs.current.claim(id);
+      write(async () => {
+        const res = await supabase.rpc("project_set_brief_fields", { p_project: id, p_fields: { [key]: text }, p_expected_rev: expected });
+        if (res.error) return res;
+        const result = parseBriefResult(res.data);
+        if (!result.found) return { error: { message: "Project not found" } as PostgrestError };
+        briefRevs.current.set(id, result.briefRev);
+        if (result.conflict) {
+          // Someone else changed the brief: show theirs, and offer this edit back.
+          setData((d) => ({ ...d, projects: d.projects.map((p) => (p.id === id ? { ...p, brief: result.brief } : p)) }));
+          toast(
+            (t) => (
+              <span className="flex flex-col gap-2 text-sm">
+                {BRIEF_CONFLICT_MESSAGE}
+                <button
+                  type="button"
+                  className="self-start font-medium text-fc-accent hover:text-fc-accent-hover"
+                  onClick={() => {
+                    toast.dismiss(t.id);
+                    saveBriefFieldRef.current?.(id, key, text);
+                  }}
+                >
+                  Restore my edit
+                </button>
+              </span>
+            ),
+            { duration: 12_000 }
+          );
+        }
+        return { error: null };
+      });
+    },
+    [patchProject, supabase, write]
+  );
+  const saveBriefFieldRef = useRef(saveBriefField);
+  saveBriefFieldRef.current = saveBriefField;
+
+  const addToProject = useCallback(
+    (id: string, field: ProjectListField, ids: string[], { prepend = false, use }: { prepend?: boolean; use?: ReferenceUse } = {}) => {
+      patchProject(id, (p) => {
+        const { next, added } = addIds(p[field], ids, prepend);
+        return { [field]: next, ...(field === "refIds" && use && { refUses: updateUses(p.refUses, { added, use }) }) };
+      });
+      write(() => supabase.rpc("project_add_ids", { p_project: id, p_field: LIST_COLUMNS[field], p_ids: ids, p_prepend: prepend, p_use: field === "refIds" ? use ?? null : null }));
+    },
+    [patchProject, supabase, write]
+  );
+
+  const removeFromProject = useCallback(
+    (id: string, field: ProjectListField, ids: string[]) => {
+      patchProject(id, (p) => ({ [field]: removeIds(p[field], ids), ...(field === "refIds" && { refUses: updateUses(p.refUses, { removed: ids }) }) }));
+      write(() => supabase.rpc("project_remove_ids", { p_project: id, p_field: LIST_COLUMNS[field], p_ids: ids }));
+    },
+    [patchProject, supabase, write]
+  );
+
+  const setReferenceUse = useCallback(
+    (id: string, itemId: string, use: ReferenceUse | "") => {
+      patchProject(id, (p) => ({ refUses: { ...p.refUses, [itemId]: use } }));
+      write(() => supabase.rpc("project_set_ref_use", { p_project: id, p_item_id: itemId, p_use: use }));
+    },
+    [patchProject, supabase, write]
   );
 
   const deleteProject = useCallback(
@@ -453,12 +570,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       getProject: (id: string) => projects.find((p) => p.id === id) || null,
       createProject,
       updateProject,
+      saveBriefField,
+      addToProject,
+      removeFromProject,
+      setReferenceUse,
       deleteProject,
       isFollowing,
       toggleFollow,
       addLink,
     }),
-    [user, hydrated, items, itemById, isSaved, toggleSaved, collections, projects, setInCollection, createCollection, updateCollection, deleteCollection, createProject, updateProject, deleteProject, isFollowing, toggleFollow, addLink]
+    [user, hydrated, items, itemById, isSaved, toggleSaved, collections, projects, setInCollection, createCollection, updateCollection, deleteCollection, createProject, updateProject, saveBriefField, addToProject, removeFromProject, setReferenceUse, deleteProject, isFollowing, toggleFollow, addLink]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

@@ -53,6 +53,7 @@ function ProjectCard({ project, getItem }: ProjectCardProps) {
           </div>
           <span className="text-[13px] text-fc-ink-3">
             {refs} {refs === 1 ? "reference" : "references"}
+            {project.draftCount ? ` · ${project.draftCount} ${project.draftCount === 1 ? "draft" : "drafts"}` : ""}
           </span>
         </div>
         <Avatar initial={project.owner} size={28} />

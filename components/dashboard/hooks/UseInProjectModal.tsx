@@ -42,7 +42,7 @@ export default function UseInProjectModal({
   defaultName = "",
   onSaved,
 }: UseInProjectModalProps) {
-  const { projects, createProject, updateProject } = useWorkspace();
+  const { projects, createProject, addToProject } = useWorkspace();
   const nameId = useId();
   const [choice, setChoice] = useState<string | null>(null);
   const [name, setName] = useState(defaultName);
@@ -66,8 +66,7 @@ export default function UseInProjectModal({
     } else {
       const project = projects.find((p) => p.id === choice);
       if (!project) return;
-      const current = project[field] || [];
-      updateProject(project.id, { [field]: [refId, ...current.filter((x) => x !== refId)] });
+      addToProject(project.id, field, [refId], { prepend: true });
       onSaved?.({ id: project.id, name: project.name });
     }
     onClose();
