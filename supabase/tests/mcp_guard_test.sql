@@ -2,12 +2,14 @@
 -- table or function was added without the guard. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(11);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'one@example.com');
 insert into public.projects (id, user_id, name)
 values ('aaaaaaaa-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Launch');
+insert into public.subscriptions (user_id, stripe_customer_id, stripe_subscription_id, status)
+values ('11111111-1111-1111-1111-111111111111', 'cus_test', 'sub_test', 'active');
 
 -- Every public (and storage) table with RLS and a permissive policy for
 -- authenticated users also has a restrictive policy keyed on client_id.
@@ -52,6 +54,7 @@ select ok(
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
 select is((select count(*)::int from public.projects), 1, 'an app session reads its projects');
+select is((select count(*)::int from public.subscriptions), 1, 'an app session reads its subscription');
 
 -- The same user through an OAuth client sees nothing and can't write.
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","client_id":"c-1"}';
@@ -61,6 +64,7 @@ select throws_ok(
   '42501', null, 'an OAuth-client token cannot save items'
 );
 select is((select count(*)::int from public.mcp_usage), 0, 'an OAuth-client token reads no usage');
+select is((select count(*)::int from public.subscriptions), 0, 'an OAuth-client token reads no subscription');
 select throws_ok(
   $$select public.project_set_brief_fields('aaaaaaaa-0000-0000-0000-000000000001', '{"goal":"x"}')$$,
   '42501', null, 'project RPCs refuse OAuth-client tokens'

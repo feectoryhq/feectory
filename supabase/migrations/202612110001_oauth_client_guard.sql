@@ -34,6 +34,13 @@ on public.app_follows as restrictive for all to authenticated
 using ((auth.jwt() ->> 'client_id') is null)
 with check ((auth.jwt() ->> 'client_id') is null);
 
+-- Billing (202612100001_billing_subscriptions.sql): users may read their own
+-- subscription. Assistants don't need it; /mcp checks plans with the service role.
+create policy "Only app sessions, not OAuth clients"
+on public.subscriptions as restrictive for all to authenticated
+using ((auth.jwt() ->> 'client_id') is null)
+with check ((auth.jwt() ->> 'client_id') is null);
+
 -- Audience binding ------------------------------------------------------------
 
 -- The MCP resource this deployment serves, e.g. https://feectory.com/mcp. Set

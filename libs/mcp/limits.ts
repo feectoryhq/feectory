@@ -6,7 +6,7 @@
 // Unauthenticated per-IP limits never touch the database.
 //
 // Daily (per user, across clients): Postgres, via mcp_begin_call (see
-// supabase/migrations/202612100002_mcp_usage.sql and libs/mcp/store.ts).
+// supabase/migrations/202612110002_mcp_usage.sql and libs/mcp/store.ts).
 
 export type QuotaClass = "read" | "detail" | "media" | "write";
 export type BurstKey = QuotaClass | "ip";

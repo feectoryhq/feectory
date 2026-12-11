@@ -1,6 +1,6 @@
 // Pure pieces of WorkspaceProvider's project writes, kept here so they can be
 // tested without a browser. Project briefs and reference lists are changed
-// through field-level RPCs (supabase/migrations/202612100003_project_field_updates.sql)
+// through field-level RPCs (supabase/migrations/202612110003_project_field_updates.sql)
 // rather than by writing whole values back, so a change made elsewhere (for
 // example by an assistant through MCP) is never silently overwritten.
 
