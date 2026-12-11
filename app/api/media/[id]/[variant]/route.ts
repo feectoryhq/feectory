@@ -2,8 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { hasMediaVariant, isMediaVariant, PUBLIC_MEDIA_VARIANTS } from "@/libs/catalog/media";
 import { getCatalog, getCatalogProvider } from "@/libs/catalog/server";
 import type { SignedMedia } from "@/libs/catalog/types";
-import { hasPilotAccess } from "@/libs/pilot-access";
-import { createClient } from "@/libs/supabase/server";
+import { currentUserCanUseWorkspace } from "@/libs/billing/server";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +15,8 @@ function plain(status: number, message: string): NextResponse {
 
 // Sends the browser to a short-lived signed link for one of an item's hosted
 // media files. Thumbnails and posters are public (shared collections show
-// them); video needs a signed-in pilot user.
+// them); video needs a signed-in user with workspace access (pilot list or,
+// with billing on, a working plan).
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string; variant: string }> }): Promise<NextResponse> {
   const { id, variant } = await params;
   if (!isMediaVariant(variant)) return plain(404, "Not found");
@@ -28,11 +28,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!item || !hasMediaVariant(item, variant)) return plain(404, "Not found");
 
   if (!PUBLIC_MEDIA_VARIANTS.includes(variant)) {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user || !hasPilotAccess(user)) return plain(401, "Sign in to play this video");
+    if (!(await currentUserCanUseWorkspace())) return plain(401, "Sign in with an active plan to play this video");
   }
 
   let signed: SignedMedia | null;

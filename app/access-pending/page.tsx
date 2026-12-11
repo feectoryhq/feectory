@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import config from "@/config";
 import { createClient } from "@/libs/supabase/server";
 import { hasPilotAccess } from "@/libs/pilot-access";
+import { billingEnabled } from "@/libs/billing/server";
+import { routes } from "@/libs/dashboard/routes";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +14,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// Middleware sends signed-in users who are not on the pilot list here.
+// Middleware sends signed-in users who are not on the pilot list here when
+// billing is off. With billing on, they subscribe at /billing instead.
 export default async function AccessPending() {
   const supabase = await createClient();
   const {
@@ -21,6 +24,7 @@ export default async function AccessPending() {
 
   if (!user) redirect(config.auth.loginUrl);
   if (hasPilotAccess(user)) redirect(config.auth.callbackUrl);
+  if (billingEnabled()) redirect(routes.billing);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-fc-panel px-4 text-fc-ink">

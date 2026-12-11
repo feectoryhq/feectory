@@ -17,6 +17,7 @@ import {
 } from "@/libs/dashboard/sidebar";
 import type { WorkspaceUser } from "@/types/dashboard";
 import { useWorkspace } from "./WorkspaceProvider";
+import PaymentNotice from "./billing/PaymentNotice";
 import { Avatar, cx, useOutsideClose } from "./ui";
 import {
   AppsIcon,
@@ -506,7 +507,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <ResizeHandle />
           </div>
         </aside>
-        <main className="flex min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-out motion-reduce:transition-none md:pl-[72px] lg:pl-[var(--sidebar-w,260px)] collapsed:pl-[72px] [[data-sidebar-resizing]_&]:transition-none">{children}</main>
+        <main className="flex min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-out motion-reduce:transition-none md:pl-[72px] lg:pl-[var(--sidebar-w,260px)] collapsed:pl-[72px] [[data-sidebar-resizing]_&]:transition-none">
+          <PaymentNotice />
+          {children}
+        </main>
       </div>
       <MobileTabBar current={current} />
       <MobileDrawer open={drawer} onClose={() => setDrawer(false)} current={current} />
