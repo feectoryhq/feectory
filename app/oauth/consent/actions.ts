@@ -1,6 +1,6 @@
 "use server";
 
-import { getWorkspaceAccess } from "@/libs/access";
+import { ACCESS_MESSAGES, sessionWorkspaceAccess } from "@/libs/access";
 import { getMcpConfig } from "@/libs/mcp/config";
 import { isAuthorizationId, safeClientRedirect } from "@/libs/mcp/consent";
 import { createClient } from "@/libs/supabase/server";
@@ -20,7 +20,8 @@ export async function approveConsent(authorizationId: string): Promise<DecisionR
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Your session ended. Sign in again, then start again from your assistant." };
-  if (!getWorkspaceAccess(user).allowed) return { ok: false, error: "This account doesn't have workspace access, so it can't connect an assistant." };
+  const access = await sessionWorkspaceAccess(supabase, user);
+  if (!access.allowed) return { ok: false, error: `${ACCESS_MESSAGES[access.reason]} It can't connect an assistant until then.` };
 
   const details = await supabase.auth.oauth.getAuthorizationDetails(authorizationId);
   if (details.error || !details.data || !("authorization_id" in details.data) || details.data.user?.id !== user.id) {

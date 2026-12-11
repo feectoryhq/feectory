@@ -6,7 +6,7 @@ import { USAGE_LABELS, summarizeUsage, usageLine, utcDay, type ClientUsage, type
 import { createClient } from "@/libs/supabase/client";
 import { Button } from "../ui";
 import { ConfirmDialog } from "../collections/shared";
-import { MonoTile, SectionHeader, SettingsCard, UsageBar } from "./parts";
+import { MonoTile, SectionHeader, SettingsCard } from "./parts";
 
 interface Grant {
   clientId: string;
@@ -15,6 +15,21 @@ interface Grant {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Today's use of one limit, as a labelled meter.
+function UsageBar({ label, value, pct }: { label: string; value: string; pct: number }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex justify-between gap-3 text-[13px]">
+        <span className="font-medium text-fc-ink-2">{label}</span>
+        <span className="tabular-nums text-fc-muted">{value}</span>
+      </div>
+      <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-valuetext={value} className="h-1.5 overflow-hidden rounded-full bg-fc-skel-2">
+        <div className="h-1.5 rounded-full bg-fc-accent" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
 
 function connectedOn(iso: string): string {
   const d = new Date(iso);

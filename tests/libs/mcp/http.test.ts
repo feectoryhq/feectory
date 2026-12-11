@@ -4,10 +4,12 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type JWTPayload } from "jose";
+import { getWorkspaceAccess } from "@/libs/access";
 import { resolveMcpConfig } from "@/libs/mcp/config";
 import { handleMcpRequest, type McpDeps } from "@/libs/mcp/http";
 import { MemoryBurstLimiter, resolveLimits, DEFAULT_PER_MINUTE } from "@/libs/mcp/limits";
 import { TOOLS } from "@/libs/mcp/tools";
+import { StoreError } from "@/libs/mcp/store";
 import { CLIENT, COLLECTION, FakeStore, PROJECT, SESSION, USER, testCatalog, testProvider } from "../../helpers/mcp";
 
 const configResult = resolveMcpConfig({ MCP_ENABLED: "true", SITE_URL: "https://app.example.com", NEXT_PUBLIC_SUPABASE_URL: "https://ref.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "k" });
@@ -17,8 +19,10 @@ const config = configResult.config;
 let privateKey: CryptoKey;
 let jwks: ReturnType<typeof createLocalJWKSet>;
 const quiet = { info: console.info, error: console.error, warn: console.warn };
+const savedPilots = process.env.PILOT_EMAILS;
 
 before(async () => {
+  process.env.PILOT_EMAILS = "pilot@example.com";
   const pair = await generateKeyPair("ES256", { extractable: true });
   privateKey = pair.privateKey;
   jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), kid: "k", alg: "ES256" }] });
@@ -26,7 +30,11 @@ before(async () => {
   console.error = () => {};
   console.warn = () => {};
 });
-after(() => Object.assign(console, quiet));
+after(() => {
+  Object.assign(console, quiet);
+  if (savedPilots === undefined) delete process.env.PILOT_EMAILS;
+  else process.env.PILOT_EMAILS = savedPilots;
+});
 
 async function token(extra: JWTPayload = {}) {
   return new SignJWT({ sub: USER, role: "authenticated", aud: ["authenticated", config.resource], client_id: CLIENT, session_id: SESSION, email: "pilot@example.com", ...extra })
@@ -46,7 +54,7 @@ function deps(store = new FakeStore(), overrides: Partial<McpDeps> = {}): McpDep
     requireAudience: true,
     allowedOrigins: ["https://inspector.example"],
     tools: TOOLS,
-    access: (u) => (u.email === "pilot@example.com" ? { allowed: true } : { allowed: false, reason: "pending" }),
+    access: async (u) => (u.email === "pilot@example.com" ? { allowed: true } : { allowed: false, reason: "pending" }),
     storeFor: () => store,
     provider: testProvider(),
     loadCatalog: async () => testCatalog(),
@@ -229,4 +237,51 @@ test("a revoked connection gets 401 on its next call", async () => {
 test("a catalog outage is a tool error, not a crash", async () => {
   const result = await call("search_library", { query: "x" }, deps(new FakeStore(), { loadCatalog: () => Promise.reject(new Error("down")) }));
   assert.equal(result.structuredContent?.error, "catalog_unavailable");
+});
+
+// Billing: with Stripe on, people outside the pilot lists need a working plan.
+// The plan is read through the store (the service role), never with the OAuth token.
+function billingDeps(store: FakeStore, billingEnabled: boolean) {
+  return deps(store, { access: (u) => getWorkspaceAccess({ user: u, billingEnabled, loadStatus: () => store.subscriptionStatus() }) });
+}
+
+test("with billing on, a customer without a working plan gets 403 subscription_required", async () => {
+  for (const status of ["canceled", "unpaid", null]) {
+    const store = new FakeStore();
+    store.status = status;
+    const res = await rpc("tools/list", {}, { auth: await token({ email: "customer@example.com" }), d: billingDeps(store, true) });
+    assert.equal(res.status, 403, String(status));
+    const body = (await res.json()) as { error: string; reason: string; billingUrl: string; message: string };
+    assert.equal(body.reason, "subscription_required");
+    assert.equal(body.billingUrl, "https://app.example.com/billing");
+    assert.match(body.message, /active plan/);
+  }
+});
+
+test("with billing on, trialing, active and past_due customers can use /mcp", async () => {
+  for (const status of ["trialing", "active", "past_due"]) {
+    const store = new FakeStore();
+    store.status = status;
+    const res = await rpc("tools/list", {}, { auth: await token({ email: "customer@example.com" }), d: billingDeps(store, true) });
+    assert.equal(res.status, 200, status);
+    assert.equal(store.callsTo("subscriptionStatus").length, 1);
+  }
+});
+
+test("pilot users skip the plan check; with billing off nothing changes", async () => {
+  const store = new FakeStore();
+  assert.equal((await rpc("tools/list", {}, { d: billingDeps(store, true) })).status, 200);
+  assert.equal(store.callsTo("subscriptionStatus").length, 0);
+  store.status = "active";
+  const off = await rpc("tools/list", {}, { auth: await token({ email: "customer@example.com" }), d: billingDeps(store, false) });
+  assert.equal(off.status, 403);
+  assert.equal(((await off.json()) as { reason: string }).reason, "pending");
+  assert.equal(store.callsTo("subscriptionStatus").length, 0);
+});
+
+test("if the plan can't be read, /mcp fails closed with 503", async () => {
+  const store = new FakeStore();
+  store.fail.subscriptionStatus = new StoreError("down");
+  const res = await rpc("tools/list", {}, { auth: await token({ email: "customer@example.com" }), d: billingDeps(store, true) });
+  assert.equal(res.status, 503);
 });

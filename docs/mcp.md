@@ -18,7 +18,7 @@ Use the server URL shown in **Settings → Connections**. On feectory.com it is 
 | **Codex** | `codex mcp add feectory --url <SITE_URL>/mcp`, then `codex mcp login feectory`. Or add `[mcp_servers.feectory]` with `url = "<SITE_URL>/mcp"` to `~/.codex/config.toml`. |
 | **Gemini CLI** | Add `"mcpServers": { "feectory": { "httpUrl": "<SITE_URL>/mcp" } }` to `~/.gemini/settings.json`, then run `/mcp auth feectory`. |
 
-Only accounts with workspace access can connect. Anyone else sees why on the consent page, and the assistant is told access was denied.
+Only accounts with workspace access can connect: people on the pilot lists (`PILOT_EMAILS`, `ADMIN_EMAILS`) or, when Stripe billing is on, people with a trialing, active or past-due plan. Anyone else sees why on the consent page, with a link to billing when a plan is missing, and the assistant is told access was denied. The same check runs on every `/mcp` request, so a canceled or unpaid plan stops a connected assistant too (403 with `reason: "subscription_required"`).
 
 ## What your assistant can do
 
@@ -71,6 +71,7 @@ A page holds at most 20 Library items, and one search can be paged through to at
 |---|---|
 | The assistant keeps asking you to sign in (a 401 loop) | The connection was revoked, or its token is for another server. Remove the connector and add it again. Self-hosters: check that `SITE_URL` matches the public URL exactly and that Supabase uses asymmetric signing keys. |
 | "Your account doesn't have workspace access yet" | The account isn't on the pilot list (`PILOT_EMAILS` / `ADMIN_EMAILS`). |
+| "…needs an active plan…" | Billing is on and the account has no trialing, active or past-due subscription. Subscribe or fix the payment at `/billing`. |
 | After sign-in you land on the dashboard, not the consent page | Supabase dropped `?next=`. Add `<SITE_URL>/api/auth/callback**` to Supabase Auth's Redirect URLs. |
 | "You've reached today's limit…" | A daily limit was reached. It resets at 00:00 UTC. |
 | `/mcp` returns 404 | MCP isn't turned on for this deployment (see below). |

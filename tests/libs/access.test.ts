@@ -16,15 +16,48 @@ afterEach(() => {
   }
 });
 
-test("gives a reason for everyone without access", () => {
-  assert.deepEqual(getWorkspaceAccess(null), { allowed: false, reason: "signed_out" });
-  assert.deepEqual(getWorkspaceAccess({ email: "someone@example.com" }), { allowed: false, reason: "pending" });
-  assert.deepEqual(getWorkspaceAccess({ email: null }), { allowed: false, reason: "pending" });
+const customer = { email: "someone@example.com" };
+
+/** A status loader that records whether it was asked. */
+function status(value: string | null) {
+  const loader = async () => {
+    loader.calls += 1;
+    return value;
+  };
+  loader.calls = 0;
+  return loader;
+}
+
+test("signed-out visitors have no access", async () => {
+  assert.deepEqual(await getWorkspaceAccess({ user: null, billingEnabled: true, loadStatus: status("active") }), { allowed: false, reason: "signed_out" });
 });
 
-test("lets in pilot users and admins", () => {
-  assert.deepEqual(getWorkspaceAccess({ email: "pilot@example.com" }), { allowed: true });
-  assert.deepEqual(getWorkspaceAccess({ email: "admin@example.com" }), { allowed: true });
+test("pilot users and admins get in without a plan, and their plan is never read", async () => {
+  for (const email of ["pilot@example.com", "admin@example.com"]) {
+    for (const billingEnabled of [true, false]) {
+      const loadStatus = status(null);
+      assert.deepEqual(await getWorkspaceAccess({ user: { email }, billingEnabled, loadStatus }), { allowed: true });
+      assert.equal(loadStatus.calls, 0);
+    }
+  }
+});
+
+test("with billing off, everyone else is pending, as before", async () => {
+  const loadStatus = status("active");
+  assert.deepEqual(await getWorkspaceAccess({ user: customer, billingEnabled: false, loadStatus }), { allowed: false, reason: "pending" });
+  assert.equal(loadStatus.calls, 0, "subscriptions aren't read while billing is off");
+});
+
+test("with billing on, trialing, active and past_due plans have access", async () => {
+  for (const s of ["trialing", "active", "past_due"]) {
+    assert.deepEqual(await getWorkspaceAccess({ user: customer, billingEnabled: true, loadStatus: status(s) }), { allowed: true }, s);
+  }
+});
+
+test("with billing on, other statuses or no plan need a subscription", async () => {
+  for (const s of ["canceled", "unpaid", "incomplete", "incomplete_expired", "paused", "something_new", null]) {
+    assert.deepEqual(await getWorkspaceAccess({ user: customer, billingEnabled: true, loadStatus: status(s) }), { allowed: false, reason: "subscription_required" }, String(s));
+  }
 });
 
 test("has a message for every reason", () => {

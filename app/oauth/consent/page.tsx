@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { ACCESS_MESSAGES, getWorkspaceAccess } from "@/libs/access";
+import { ACCESS_MESSAGES, sessionWorkspaceAccess } from "@/libs/access";
+import { routes } from "@/libs/dashboard/routes";
 import { getMcpConfig } from "@/libs/mcp/config";
 import { CONSENT_ABILITIES, CONSENT_LIMITS, describeRedirect, isAuthorizationId, safeClientRedirect } from "@/libs/mcp/consent";
 import { signInPath } from "@/libs/safe-redirect";
@@ -57,13 +58,20 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const access = getWorkspaceAccess(user);
+  const access = await sessionWorkspaceAccess(supabase, user);
   if (!access.allowed) {
+    const needsPlan = access.reason === "subscription_required";
     return (
-      <Card title="Your account can't connect an assistant yet">
+      <Card title={needsPlan ? "Connecting an assistant needs an active plan" : "Your account can't connect an assistant yet"}>
         <p className="m-0 text-sm leading-[21px] text-fc-muted">
-          {ACCESS_MESSAGES[access.reason]} You are signed in as {user.email}. Deny to let your assistant know.
+          {ACCESS_MESSAGES[access.reason]} You are signed in as {user.email}.{" "}
+          {needsPlan ? "Subscribe or update your payment, then connect again from your assistant. For now, deny to let your assistant know." : "Deny to let your assistant know."}
         </p>
+        {needsPlan && (
+          <a href={routes.billing} className="self-start text-sm font-medium text-fc-accent">
+            Go to billing
+          </a>
+        )}
         <ConsentButtons authorizationId={authorizationId} canApprove={false} />
       </Card>
     );

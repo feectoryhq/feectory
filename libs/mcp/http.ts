@@ -9,6 +9,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { JWTVerifyGetKey } from "jose";
 import { ACCESS_MESSAGES, type WorkspaceAccess } from "@/libs/access";
 import type { Catalog, CatalogProvider } from "@/libs/catalog/types";
+import { routes } from "@/libs/dashboard/routes";
 import { challengeHeader, bearerToken, verifyAccessToken, type McpClaims, type TokenFailure } from "./auth";
 import { indexCatalog, type CatalogIndex } from "./catalog-queries";
 import type { McpConfig } from "./config";
@@ -28,7 +29,8 @@ export interface McpDeps {
   /** Browser origins allowed besides the site's own. */
   allowedOrigins: readonly string[];
   tools: readonly ToolDef[];
-  access(user: { email: string | null }): WorkspaceAccess;
+  /** Workspace access for the token's user (pilot lists, or a working plan with billing on). */
+  access(user: { id: string; email: string | null }): Promise<WorkspaceAccess>;
   storeFor(userId: string): UserStore;
   provider: CatalogProvider;
   loadCatalog(): Promise<Catalog>;
@@ -196,8 +198,19 @@ export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Res
   }
   const { claims } = token;
 
-  const access = deps.access({ email: claims.email });
-  if (!access.allowed) return json(403, { error: "access_denied", message: ACCESS_MESSAGES[access.reason] }, cors);
+  let access: WorkspaceAccess;
+  try {
+    access = await deps.access({ id: claims.userId, email: claims.email });
+  } catch (error) {
+    // Couldn't read the plan: fail closed, but don't tell a paying user they need one.
+    console.error("MCP access check failed", error instanceof Error ? error.message : error);
+    return json(503, { error: "temporarily_unavailable", message: "Feectory couldn't check your plan right now. Try again in a minute." }, { ...cors, "retry-after": "30" });
+  }
+  if (!access.allowed) {
+    const billing = access.reason === "subscription_required" ? { billingUrl: `${deps.config.siteUrl}${routes.billing}` } : {};
+    const message = access.reason === "subscription_required" ? `${ACCESS_MESSAGES[access.reason]} Subscribe or update your payment at ${billing.billingUrl}.` : ACCESS_MESSAGES[access.reason];
+    return json(403, { error: "access_denied", reason: access.reason, message, ...billing }, cors);
+  }
 
   const parsed = await readBody(req);
   if (!parsed.ok) return withHeaders(parsed.response, cors);

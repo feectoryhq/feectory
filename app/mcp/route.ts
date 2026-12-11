@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getWorkspaceAccess } from "@/libs/access";
+import { isBillingEnabled } from "@/libs/billing/config";
 import { getCatalog, getCatalogProvider } from "@/libs/catalog/server";
 import { remoteJwks } from "@/libs/mcp/auth";
 import { getMcpConfig } from "@/libs/mcp/config";
@@ -33,7 +34,8 @@ async function handle(req: Request): Promise<Response> {
     requireAudience: process.env.MCP_REQUIRE_AUDIENCE?.trim().toLowerCase() === "true",
     allowedOrigins: parseAllowedOrigins(process.env.MCP_ALLOWED_ORIGINS),
     tools: TOOLS,
-    access: getWorkspaceAccess,
+    // OAuth-client tokens can't read subscriptions (RLS), so the plan is read with the service role.
+    access: (user) => getWorkspaceAccess({ user, billingEnabled: isBillingEnabled(process.env), loadStatus: () => userStoreFor(user.id).subscriptionStatus() }),
     storeFor: userStoreFor,
     provider: getCatalogProvider(),
     loadCatalog: getCatalog,

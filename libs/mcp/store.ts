@@ -72,6 +72,8 @@ export interface UserStore {
   readonly userId: string;
   beginCall(args: { sessionId: string; clientId: string; tool: string; classes: QuotaClass[]; dailyLimits: number[] }): Promise<BeginCallResult>;
   clientName(clientId: string): Promise<string | null>;
+  /** The user's Stripe subscription status, or null without one. Throws when it can't be read. */
+  subscriptionStatus(): Promise<string | null>;
   savedItemIds(): Promise<string[]>;
   saveItem(itemId: string): Promise<void>;
   /** False when the collection isn't this user's. */
@@ -216,6 +218,14 @@ export class SupabaseUserStore implements UserStore {
     } catch {
       return null;
     }
+  }
+
+  async subscriptionStatus(): Promise<string | null> {
+    const row = must(
+      await this.db.from("subscriptions").select("status").eq("user_id", this.userId).maybeSingle(),
+      "subscription"
+    ) as { status: string } | null;
+    return row?.status ?? null;
   }
 
   async savedItemIds(): Promise<string[]> {

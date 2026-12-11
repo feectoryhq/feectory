@@ -113,6 +113,11 @@ export class FakeStore implements UserStore {
     this.record("clientName", clientId);
     return "Claude";
   }
+  status: string | null = null;
+  async subscriptionStatus() {
+    this.record("subscriptionStatus");
+    return this.status;
+  }
   async savedItemIds() {
     this.record("savedItemIds");
     return [...this.saved];
