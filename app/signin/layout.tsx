@@ -5,7 +5,7 @@ import { getSEOTags } from "@/libs/seo";
 import "./signin.css";
 
 export const metadata: Metadata = getSEOTags({
-  title: `Sign-in to ${config.appName}`,
+  title: `Sign in | ${config.appName}`,
   canonicalUrlRelative: "/signin",
   extraTags: { robots: { index: false, follow: false } },
 });
