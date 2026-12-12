@@ -31,7 +31,7 @@ function ProjectCard({ project, getItem }: ProjectCardProps) {
   return (
     <Link
       href={routes.project(project.id)}
-      className="flex flex-col gap-[18px] rounded-2xl border border-fc-line bg-white p-5 text-fc-ink no-underline transition-shadow hover:shadow-fc-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
+      className="flex flex-col gap-[18px] rounded-2xl border border-fc-line bg-white p-5 text-fc-ink no-underline transition-shadow hover:shadow-fc-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
     >
       <div className="flex items-center justify-between gap-3">
         <StatusPill status={project.status} />

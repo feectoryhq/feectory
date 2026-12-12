@@ -62,7 +62,7 @@ function SharedCard({ item }: { item: LibraryItem }) {
             href={item.sourceUrl}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="self-start text-xs font-medium text-fc-accent-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+            className="self-start text-xs font-medium text-fc-accent-ink underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
           >
             View original on {item.platform}
           </a>
@@ -94,7 +94,7 @@ export default async function SharedCollectionPage({ params }: SharedCollectionP
       </header>
       <main className="mx-auto flex w-full max-w-[1240px] flex-col gap-7 px-4 pb-16 pt-6 md:px-6 md:pt-9 lg:px-10">
         <div className="flex flex-col gap-1.5">
-          <h1 className="m-0 break-words text-[26px] font-semibold leading-8 tracking-[-0.02em] md:text-[32px] md:leading-10">{collection.name}</h1>
+          <h1 className="m-0 wrap-break-word text-[26px] font-semibold leading-8 tracking-[-0.02em] md:text-[32px] md:leading-10">{collection.name}</h1>
           <p className="m-0 max-w-[640px] text-[15px] leading-[22px] text-fc-muted">
             {collection.description ? `${collection.description} ` : ""}
             {items.length} {items.length === 1 ? "item" : "items"} · Updated {updated}

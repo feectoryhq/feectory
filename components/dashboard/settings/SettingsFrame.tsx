@@ -27,7 +27,7 @@ function SettingsNav({ current }: { current: SettingsSection }) {
                 href={item.href}
                 aria-current={on ? "page" : undefined}
                 className={cx(
-                  "flex h-[38px] shrink-0 items-center whitespace-nowrap rounded-[9px] px-3 text-sm font-medium no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+                  "flex h-[38px] shrink-0 items-center whitespace-nowrap rounded-[9px] px-3 text-sm font-medium no-underline transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
                   on ? "bg-fc-accent-tint text-fc-accent-ink" : "text-fc-ink-2 hover:bg-fc-chip hover:text-fc-ink"
                 )}
               >

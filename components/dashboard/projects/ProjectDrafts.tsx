@@ -102,7 +102,7 @@ function SlideshowCover({ draft, onOpen }: { draft: ProjectDraft; onOpen: () => 
       type="button"
       onClick={onOpen}
       aria-label={`Open slideshow draft “${draft.title || "Untitled"}”, ${slides.length} slides`}
-      className="relative w-full max-w-[260px] overflow-hidden rounded-[10px] bg-[#F7F7F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+      className="relative w-full max-w-[260px] overflow-hidden rounded-[10px] bg-[#F7F7F8] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
       style={{ aspectRatio: "1 / 1" }}
     >
       <span className={`${card} border border-white/40`} style={{ aspectRatio: "3 / 4", background: bg(2), transform: "translate(-50%, -50%) translateX(24px) rotate(6deg)" }} />

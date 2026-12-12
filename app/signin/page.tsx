@@ -96,7 +96,7 @@ export default function SignIn() {
             <input id="signin-email" type="email" autoComplete="email" required
               value={email} onChange={(event) => setEmail(event.target.value)}
               placeholder="you@yourapp.com"
-              className="mt-2 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-sm outline-none focus:border-[#6066FA]" />
+              className="mt-2 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-sm outline-hidden focus:border-[#6066FA]" />
             <button type="submit" disabled={busy}
               className="mt-4 w-full rounded-xl bg-[#6066FA] px-4 py-3 text-sm font-semibold text-white hover:bg-[#4F55DE] disabled:opacity-50">
               {busy ? "Please wait…" : "Email me a sign-in link"}

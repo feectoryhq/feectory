@@ -15,7 +15,7 @@ const TABS = [
 export default function AdminNav({ email }: { email: string }) {
   const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-20 border-b border-fc-line bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-fc-line bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex h-14 w-full max-w-[1180px] items-center gap-4 px-4 md:px-8">
         <Link href="/admin" className="flex items-center gap-2 text-fc-ink no-underline">
           <Logo height={20} />

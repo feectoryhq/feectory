@@ -55,7 +55,7 @@ function originalUrl(item: LibraryItem): string | null {
 
 function NavSquare({ href, label, children }: { href: string | null; label: string; children?: ReactNode }) {
   const cls =
-    "inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-fc-field bg-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent";
+    "inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-fc-field bg-white transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent";
   if (!href) {
     return (
       <button type="button" aria-label={label} title={label} disabled className={cx(cls, "cursor-not-allowed text-fc-faint")}>
@@ -76,7 +76,7 @@ function MobileMoreMenu({ item, prevHref, nextHref }: { item: LibraryItem; prevH
   const close = useCallback(() => setOpen(false), []);
   useOutsideClose(ref, close, open);
   const url = originalUrl(item);
-  const itemCls = "flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-fc-ink no-underline hover:bg-fc-chip focus-visible:bg-fc-chip focus-visible:outline-none";
+  const itemCls = "flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-fc-ink no-underline hover:bg-fc-chip focus-visible:bg-fc-chip focus-visible:outline-hidden";
   return (
     <div ref={ref} className="relative">
       <button
@@ -85,7 +85,7 @@ function MobileMoreMenu({ item, prevHref, nextHref }: { item: LibraryItem; prevH
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-fc-ink-2 hover:bg-fc-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-fc-ink-2 hover:bg-fc-chip focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
       >
         <MoreFilledIcon size={18} />
       </button>
@@ -327,7 +327,7 @@ function AdDetail({ item }: { item: LibraryItem }) {
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-sm font-medium text-fc-ink-2 no-underline transition-colors hover:bg-fc-chip hover:text-fc-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-sm font-medium text-fc-ink-2 no-underline transition-colors hover:bg-fc-chip hover:text-fc-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
               >
                 Open original
                 <ExternalIcon size={14} />
@@ -343,7 +343,7 @@ function AdDetail({ item }: { item: LibraryItem }) {
               aria-label={copyLabel}
               title={copyLabel}
               onClick={copyHook}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-fc-ink-2 hover:bg-fc-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-fc-ink-2 hover:bg-fc-chip focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
             >
               {copied ? <CheckIcon size={18} /> : <CopyIcon size={18} />}
             </button>
@@ -435,7 +435,7 @@ function AdDetail({ item }: { item: LibraryItem }) {
                   aria-label={copyLabel}
                   title={copyLabel}
                   onClick={copyHook}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-fc-ink-3 transition-colors hover:bg-fc-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-fc-ink-3 transition-colors hover:bg-fc-chip focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
                 >
                   {copied ? <CheckIcon size={16} /> : <CopyIcon size={16} />}
                 </button>
@@ -496,7 +496,7 @@ function AdDetail({ item }: { item: LibraryItem }) {
                     <Link
                       key={c.id}
                       href={routes.collection(c.id)}
-                      className="inline-flex h-8 max-w-full items-center rounded-full border border-fc-field px-3 text-[13px] font-medium text-fc-ink-2 no-underline transition-colors hover:bg-fc-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+                      className="inline-flex h-8 max-w-full items-center rounded-full border border-fc-field px-3 text-[13px] font-medium text-fc-ink-2 no-underline transition-colors hover:bg-fc-panel focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
                     >
                       <span className="truncate">{c.name}</span>
                     </Link>
@@ -504,7 +504,7 @@ function AdDetail({ item }: { item: LibraryItem }) {
                   <button
                     type="button"
                     onClick={openSaveFromCollections}
-                    className="inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-[#D0D0D8] px-2.5 text-[13px] font-medium text-fc-accent transition-colors hover:bg-fc-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+                    className="inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-[#D0D0D8] px-2.5 text-[13px] font-medium text-fc-accent transition-colors hover:bg-fc-accent-soft focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
                   >
                     <PlusIcon size={14} />
                     Add<span className="sr-only"> to a collection</span>
@@ -528,7 +528,7 @@ function AdDetail({ item }: { item: LibraryItem }) {
             aria-haspopup="dialog"
             onClick={() => setSaveOpen((o) => (o === "bar" ? null : "bar"))}
             className={cx(
-              "inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+              "inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border text-[15px] font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
               saveOpen === "bar" || saved ? "border-fc-accent-line bg-fc-accent-tint text-fc-accent-ink" : "border-fc-field bg-white text-fc-ink"
             )}
           >
@@ -541,7 +541,7 @@ function AdDetail({ item }: { item: LibraryItem }) {
           placement="above"
           align="right"
           className="flex-[1.4]"
-          triggerClassName="inline-flex h-12 w-full items-center justify-center rounded-xl border border-fc-accent bg-fc-accent text-[15px] font-medium text-white transition-colors hover:bg-fc-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
+          triggerClassName="inline-flex h-12 w-full items-center justify-center rounded-xl border border-fc-accent bg-fc-accent text-[15px] font-medium text-white transition-colors hover:bg-fc-accent-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
         >
           Use in project
         </UseInProjectMenu>

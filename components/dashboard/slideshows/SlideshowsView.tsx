@@ -37,7 +37,7 @@ function SlideshowCard({ show }: { show: Slideshow }) {
   return (
     <Link
       href={routes.slideshow(show.id)}
-      className="flex flex-col gap-3.5 rounded-2xl border border-fc-line bg-white px-2.5 pb-4 pt-2.5 text-fc-ink no-underline transition-shadow hover:shadow-fc-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
+      className="flex flex-col gap-3.5 rounded-2xl border border-fc-line bg-white px-2.5 pb-4 pt-2.5 text-fc-ink no-underline transition-shadow hover:shadow-fc-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
     >
       <SlideStack show={show} />
       <div className="flex flex-col gap-1.5 px-1.5">

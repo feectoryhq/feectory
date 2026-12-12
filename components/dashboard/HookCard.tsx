@@ -18,7 +18,7 @@ export default function HookCard({ hook, href, selected, onSelect, actionLabel }
   const label = actionLabel || (selected ? "Selected" : "Use this hook");
   const ariaLabel = `${label}: ${hook.character}, “${hook.line}”`;
   const btn = cx(
-    "inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border text-[13px] font-medium no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+    "inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border text-[13px] font-medium no-underline transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
     selected ? "border-fc-accent bg-fc-accent text-white" : "border-fc-field bg-white text-fc-ink hover:bg-fc-panel"
   );
   return (

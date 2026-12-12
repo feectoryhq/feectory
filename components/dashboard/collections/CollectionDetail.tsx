@@ -60,7 +60,7 @@ function ShareModal({ collection, onClose, onToggle }: ShareModalProps) {
           <div className="flex gap-2">
             <label className="min-w-0 flex-1">
               <span className="sr-only">Share link</span>
-              <input readOnly value={url} onFocus={(e) => e.target.select()} className="h-10 w-full rounded-[10px] border border-fc-field bg-fc-panel px-3 text-sm text-fc-ink-2 focus:border-fc-accent focus:shadow-fc-focus focus:outline-none" />
+              <input readOnly value={url} onFocus={(e) => e.target.select()} className="h-10 w-full rounded-[10px] border border-fc-field bg-fc-panel px-3 text-sm text-fc-ink-2 focus:border-fc-accent focus:shadow-fc-focus focus:outline-hidden" />
             </label>
             <Button onClick={() => copyLink(shareToken)}>
               <CopyIcon size={16} />
@@ -87,7 +87,7 @@ function RemovableCard({ item, onRemove }: { item: LibraryItem; onRemove: (item:
         onClick={() => onRemove(item)}
         aria-label={`Remove “${item.hook}” from this collection`}
         title="Remove from collection"
-        className="absolute right-2.5 top-2.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.92] text-fc-ink shadow-sm transition-opacity hover:bg-white focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent group-hover/card:opacity-100 [@media(hover:hover)]:opacity-0"
+        className="absolute right-2.5 top-2.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.92] text-fc-ink shadow-xs transition-opacity hover:bg-white focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent group-hover/card:opacity-100 [@media(hover:hover)]:opacity-0"
       >
         <CloseIcon size={14} strokeWidth={2} />
       </button>
@@ -181,7 +181,7 @@ export default function CollectionDetail({ id }: { id: string }) {
     return (
       <>
         <TopBar crumbs={crumbs} />
-        <PageBody className="!gap-6">
+        <PageBody className="gap-6!">
           <DetailSkeleton />
         </PageBody>
       </>
@@ -242,14 +242,14 @@ export default function CollectionDetail({ id }: { id: string }) {
           </>
         }
       />
-      <PageBody className="!gap-6">
+      <PageBody className="gap-6!">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <AccentTitle name={collection.name} description={description ? `${description} ${meta}` : meta} />
           {collection.shared ? (
             <button
               type="button"
               onClick={() => setDialog("share")}
-              className="flex items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
+              className="flex items-center gap-2.5 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
             >
               <span className="inline-flex items-center gap-1.5 text-[13px] text-fc-muted hover:text-fc-ink">
                 <CopyIcon size={14} />

@@ -75,4 +75,4 @@ export function Notice({ tone = "error", children }: { tone?: "error" | "success
 }
 
 export const selectClass =
-  "h-10 w-full rounded-[10px] border border-fc-field bg-white px-3 text-sm text-fc-ink focus:border-fc-accent focus:shadow-fc-focus focus:outline-none";
+  "h-10 w-full rounded-[10px] border border-fc-field bg-white px-3 text-sm text-fc-ink focus:border-fc-accent focus:shadow-fc-focus focus:outline-hidden";

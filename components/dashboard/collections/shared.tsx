@@ -23,7 +23,7 @@ export function AccentTitle({ name, accent, description, className }: AccentTitl
   const before = words.slice(0, idx).join(" ");
   const after = words.slice(idx + 1).join(" ");
   return (
-    <PageTitle accent={words[idx]} after={after || undefined} description={description} className={cx("min-w-0 [&_h1]:break-words", className)}>
+    <PageTitle accent={words[idx]} after={after || undefined} description={description} className={cx("min-w-0 [&_h1]:wrap-break-word", className)}>
       {before}
     </PageTitle>
   );
@@ -68,7 +68,7 @@ export function ActionMenu({ label, items, align = "right", trigger, className, 
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
           className={cx(
-            "inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-fc-field bg-white text-fc-ink-2 transition-colors hover:bg-fc-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+            "inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-fc-field bg-white text-fc-ink-2 transition-colors hover:bg-fc-panel focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
             open && "bg-fc-chip"
           )}
         >
@@ -96,7 +96,7 @@ export function ActionMenu({ label, items, align = "right", trigger, className, 
                 item.onSelect();
               }}
               className={cx(
-                "flex h-9 w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+                "flex h-9 w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-left text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
                 item.danger ? "text-fc-danger hover:bg-[#FBEDED]" : item.checked ? "bg-fc-accent-soft font-medium text-fc-accent-ink" : "text-fc-ink hover:bg-fc-chip",
                 item.divider && "mt-1 border-t border-fc-line-soft"
               )}
@@ -131,7 +131,7 @@ export function SortMenu<T extends string>({ value, options, onChange }: SortMen
           aria-expanded={open}
           aria-label={`Sort: ${current.label}`}
           onClick={toggle}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-fc-ink-3 hover:bg-fc-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-fc-ink-3 hover:bg-fc-chip focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
         >
           {current.label}
           <ChevronDownIcon size={14} strokeWidth={2} />

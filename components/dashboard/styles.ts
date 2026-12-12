@@ -6,11 +6,12 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 // Later classes win over earlier conflicting ones, so a `className` passed to a
 // primitive reliably overrides its defaults (e.g. padding, gap, colours).
+// The custom theme values mirror the --shadow-* and --font-* tokens in app/globals.css.
 const twMerge = extendTailwindMerge({
   extend: {
-    classGroups: {
-      shadow: [{ shadow: ["fc-hover", "fc-pop", "fc-modal", "fc-focus"] }],
-      "font-family": [{ font: ["accent"] }],
+    theme: {
+      shadow: ["fc-hover", "fc-pop", "fc-modal", "fc-focus"],
+      font: ["accent"],
     },
   },
 });
@@ -48,7 +49,7 @@ export interface ButtonStyle {
 
 export function buttonClass({ variant = "secondary", size = "md", className }: ButtonStyle = {}): string {
   return cx(
-    "inline-flex shrink-0 items-center justify-center whitespace-nowrap border font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed",
+    "inline-flex shrink-0 items-center justify-center whitespace-nowrap border font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed",
     BUTTON_VARIANTS[variant],
     BUTTON_SIZES[size],
     className
@@ -58,4 +59,4 @@ export function buttonClass({ variant = "secondary", size = "md", className }: B
 /* ---------- Inputs ---------- */
 
 export const inputClass =
-  "h-10 w-full rounded-[10px] border border-fc-field bg-white px-3 text-sm text-fc-ink placeholder:text-fc-label focus:border-fc-accent focus:shadow-fc-focus focus:outline-none aria-[invalid=true]:border-fc-danger-line";
+  "h-10 w-full rounded-[10px] border border-fc-field bg-white px-3 text-sm text-fc-ink placeholder:text-fc-label focus:border-fc-accent focus:shadow-fc-focus focus:outline-hidden aria-[invalid=true]:border-fc-danger-line";

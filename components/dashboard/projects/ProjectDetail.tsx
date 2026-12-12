@@ -45,7 +45,7 @@ function StatusMenu({ status, onChange }: StatusMenuProps) {
           aria-expanded={open}
           aria-label={`Status: ${status}. Change status`}
           onClick={toggle}
-          className="inline-flex items-center gap-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
+          className="inline-flex items-center gap-1 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
         >
           <StatusPill status={status} className="pr-2" />
           <ChevronDownIcon size={14} strokeWidth={2} className="-ml-0.5 text-fc-muted" />
@@ -73,7 +73,7 @@ function ReferenceCard({ item, use, onUse, onRemove }: ReferenceCardProps) {
         <Link
           href={routes.item(item.id)}
           aria-label={`Open reference from ${item.app}: ${item.hook}`}
-          className="relative block aspect-[9/16] overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
+          className="relative block aspect-[9/16] overflow-hidden rounded-xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
           style={{ background: item.bg }}
         >
           <span className="absolute inset-x-2.5 top-[16%] line-clamp-5 text-center text-xs font-semibold leading-4 text-white">{item.caption}</span>
@@ -86,7 +86,7 @@ function ReferenceCard({ item, use, onUse, onRemove }: ReferenceCardProps) {
           onClick={() => onRemove(item)}
           aria-label={`Remove reference “${item.hook}”`}
           title="Remove reference"
-          className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.92] text-fc-ink shadow-sm transition-opacity hover:bg-white focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent group-hover/ref:opacity-100 [@media(hover:hover)]:opacity-0"
+          className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.92] text-fc-ink shadow-xs transition-opacity hover:bg-white focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent group-hover/ref:opacity-100 [@media(hover:hover)]:opacity-0"
         >
           <CloseIcon size={12} strokeWidth={2} />
         </button>
@@ -100,7 +100,7 @@ function ReferenceCard({ item, use, onUse, onRemove }: ReferenceCardProps) {
           value={use || ""}
           onChange={(e) => onUse(item.id, e.target.value as ReferenceLabel)}
           className={cx(
-            "h-[22px] cursor-pointer appearance-none rounded-md border-0 bg-none py-0 pl-2 pr-[22px] text-[11px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+            "h-[22px] cursor-pointer appearance-none rounded-md border-0 bg-none py-0 pl-2 pr-[22px] text-[11px] font-semibold focus:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
             use ? "bg-fc-accent-tint text-fc-accent-ink" : "bg-fc-chip text-fc-muted"
           )}
         >
@@ -340,7 +340,7 @@ export default function ProjectDetail({ id }: { id: string }) {
             <button
               type="button"
               onClick={() => setDialog("refs")}
-              className="flex aspect-[9/16] w-[148px] flex-none flex-col items-center justify-center gap-2 self-start rounded-xl border border-dashed border-[#D0D0D8] bg-white text-[13px] font-medium text-fc-ink-3 transition-colors hover:border-fc-accent-line hover:text-fc-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+              className="flex aspect-[9/16] w-[148px] flex-none flex-col items-center justify-center gap-2 self-start rounded-xl border border-dashed border-[#D0D0D8] bg-white text-[13px] font-medium text-fc-ink-3 transition-colors hover:border-fc-accent-line hover:text-fc-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
             >
               <PlusIcon size={18} strokeWidth={2} className="text-fc-accent" />
               Add reference

@@ -31,7 +31,7 @@ function useCopy() {
 }
 
 const copyButton =
-  "inline-flex h-[30px] shrink-0 items-center gap-1 rounded-lg border border-fc-field bg-white px-2.5 text-xs font-medium text-fc-ink transition-colors hover:bg-fc-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent";
+  "inline-flex h-[30px] shrink-0 items-center gap-1 rounded-lg border border-fc-field bg-white px-2.5 text-xs font-medium text-fc-ink transition-colors hover:bg-fc-panel focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent";
 
 function McpServer({ url }: { url: string }) {
   const { copied, copy } = useCopy();
@@ -54,7 +54,7 @@ function McpServer({ url }: { url: string }) {
           readOnly
           value={url}
           onFocus={(e) => e.target.select()}
-          className="min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[13px] text-fc-ink outline-none focus:ring-0"
+          className="min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[13px] text-fc-ink outline-hidden focus:ring-0"
         />
         <button type="button" onClick={() => copy(url)} aria-label={copied === url ? "Copied MCP server URL" : "Copy MCP server URL"} className={copyButton}>
           {copied === url ? <CheckIcon size={14} className="text-fc-accent" /> : <CopyIcon size={14} className="text-fc-muted" />}

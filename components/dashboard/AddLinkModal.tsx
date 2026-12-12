@@ -40,7 +40,7 @@ export function AddLinkInline() {
             onChange={(e) => setUrl(e.target.value)}
             aria-invalid={!!error}
             placeholder="Paste an ad or post link"
-            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-fc-ink outline-none placeholder:text-fc-label focus:ring-0"
+            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-fc-ink outline-hidden placeholder:text-fc-label focus:ring-0"
           />
         </label>
         <Button type="submit" variant="primary">

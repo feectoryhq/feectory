@@ -82,7 +82,7 @@ export default function Timeline({ segments, duration, time = 0, onSeek, ticks =
               onClick={onSeek ? (e: MouseEvent<HTMLElement>) => seekFromBar(e, seg) : undefined}
               aria-label={onSeek ? `${seg.label}, ${formatTime(seg.start)} to ${formatTime(seg.end)}` : undefined}
               className={cx(
-                "flex min-w-0 items-center overflow-hidden whitespace-nowrap border-0 p-0 text-left text-[11px] font-semibold focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2",
+                "flex min-w-0 items-center overflow-hidden whitespace-nowrap border-0 p-0 text-left text-[11px] font-semibold focus-visible:z-10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2",
                 onSeek && "cursor-pointer"
               )}
               style={{ flex: seg.end - seg.start, background: tone.bg, color: tone.fg, borderRadius: segmentRadius(i, segments.length) }}
@@ -91,7 +91,7 @@ export default function Timeline({ segments, duration, time = 0, onSeek, ticks =
             </El>
           );
         })}
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-1 -top-1 w-0.5 -translate-x-1/2 rounded-sm bg-fc-ink" style={{ left: `${pct}%` }} />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-1 -top-1 w-0.5 -translate-x-1/2 rounded-xs bg-fc-ink" style={{ left: `${pct}%` }} />
       </div>
 
       <div aria-hidden="true" className="hidden justify-between text-[11px] tabular-nums text-fc-muted md:flex">
@@ -133,7 +133,7 @@ export default function Timeline({ segments, duration, time = 0, onSeek, ticks =
                   <button
                     type="button"
                     onClick={() => onSeek(seg.start)}
-                    className={cx(rowCls, "border-0 text-fc-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fc-accent", !on && "hover:bg-fc-panel")}
+                    className={cx(rowCls, "border-0 text-fc-ink transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fc-accent", !on && "hover:bg-fc-panel")}
                   >
                     {inner}
                   </button>
