@@ -25,7 +25,7 @@ const SORTS: TabOption<LibrarySort>[] = [
 function ViewToggle({ view, onChange }: { view: LibraryLayout; onChange: (view: LibraryLayout) => void }) {
   const btn = (on: boolean) =>
     cx(
-      "inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+      "inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
       on ? "border-fc-field bg-white text-fc-ink" : "border-transparent bg-transparent text-fc-label hover:text-fc-ink"
     );
   return (

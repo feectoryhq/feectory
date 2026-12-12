@@ -153,10 +153,10 @@ function SeekBar({ time, duration, onSeek }: SeekBarProps) {
         seekToPointer(e);
       }}
       onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && seekToPointer(e)}
-      className="-my-2 cursor-pointer touch-none rounded py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+      className="-my-2 cursor-pointer touch-none rounded-sm py-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
     >
-      <div ref={trackRef} className="relative h-1 rounded bg-white/30">
-        <div className="absolute inset-y-0 left-0 rounded bg-white" style={{ width: `${pct}%` }} />
+      <div ref={trackRef} className="relative h-1 rounded-sm bg-white/30">
+        <div className="absolute inset-y-0 left-0 rounded-sm bg-white" style={{ width: `${pct}%` }} />
         <div className="absolute top-1/2 -ml-1.5 -mt-1.5 h-3 w-3 rounded-full bg-white" style={{ left: `${pct}%` }} />
       </div>
     </div>
@@ -164,7 +164,7 @@ function SeekBar({ time, duration, onSeek }: SeekBarProps) {
 }
 
 const ctrlBtn =
-  "inline-flex h-8 w-8 items-center justify-center rounded-lg text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80";
+  "inline-flex h-8 w-8 items-center justify-center rounded-lg text-white transition-colors hover:bg-white/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80";
 
 interface VideoPlayerProps {
   item: LibraryItem;
@@ -248,7 +248,7 @@ export default function VideoPlayer({ item, duration, playback, subtitle, classN
         />
       )}
       {/* The whole frame toggles playback, like a native player (the control button is the accessible one). */}
-      <button type="button" onClick={toggle} aria-hidden="true" tabIndex={-1} className="absolute inset-0 h-full w-full cursor-pointer focus:outline-none" />
+      <button type="button" onClick={toggle} aria-hidden="true" tabIndex={-1} className="absolute inset-0 h-full w-full cursor-pointer focus:outline-hidden" />
       {!hosted && (
         <span className="pointer-events-none absolute left-6 right-6 top-[16%] text-center text-[21px] font-semibold leading-7 tracking-[-0.01em] text-white md:left-7 md:right-7 md:text-[22px] md:leading-[29px]">
           {item.caption}

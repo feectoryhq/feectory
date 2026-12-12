@@ -22,7 +22,7 @@ export function FollowChip({ slug, name }: { slug: string; name: string }) {
       aria-label={`${on ? "Following" : "Follow"} ${name}`}
       onClick={() => toggleFollow(slug)}
       className={cx(
-        "relative z-10 inline-flex h-6 shrink-0 items-center rounded-full border px-[9px] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+        "relative z-10 inline-flex h-6 shrink-0 items-center rounded-full border px-[9px] text-xs font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
         on ? "border-transparent bg-fc-accent-tint text-fc-accent-ink hover:border-fc-accent-line" : "border-fc-field bg-white text-fc-ink-2 hover:bg-fc-panel"
       )}
     >
@@ -42,7 +42,7 @@ function AppCard({ app }: { app: TrackedApp }) {
           {/* Stretched link: the whole card opens the app page. */}
           <Link
             href={routes.app(app.slug)}
-            className="truncate text-[17px] font-semibold tracking-[-0.01em] text-fc-ink no-underline after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-fc-accent"
+            className="truncate text-[17px] font-semibold tracking-[-0.01em] text-fc-ink no-underline after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-fc-accent"
           >
             {app.name}
           </Link>

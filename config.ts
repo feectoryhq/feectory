@@ -1,5 +1,3 @@
-import themes from "daisyui/src/theming/themes";
-
 export interface AppConfig {
   appName: string;
   // Default description for SEO tags (pages can override it).
@@ -30,7 +28,8 @@ const config: AppConfig = {
   supportEmail: "contact@feectory.com",
   colors: {
     theme: "light",
-    main: themes["light"]["primary"],
+    // daisyUI v4's light "primary"; v5 ships a different palette.
+    main: "oklch(49.12% 0.3096 275.75)",
   },
   auth: {
     loginUrl: "/signin",

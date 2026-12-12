@@ -277,7 +277,7 @@ function RichField({ fieldKey, value, placeholder, labelledBy, getItem, onCommit
         }}
         onBlur={finish}
         onKeyDown={(e) => e.key === "Escape" && e.currentTarget.blur()}
-        className={cx(shared, "resize-none overflow-hidden border-0 bg-fc-panel text-[15px] leading-6 text-fc-ink outline-none ring-2 ring-fc-accent-tint placeholder:text-fc-faint focus:ring-fc-accent-line", className)}
+        className={cx(shared, "resize-none overflow-hidden border-0 bg-fc-panel text-[15px] leading-6 text-fc-ink outline-hidden ring-2 ring-fc-accent-tint placeholder:text-fc-faint focus:ring-fc-accent-line", className)}
       />
     );
   }
@@ -290,7 +290,7 @@ function RichField({ fieldKey, value, placeholder, labelledBy, getItem, onCommit
       tabIndex={0}
       onFocus={(e) => e.target === e.currentTarget && startEdit()}
       onClick={startEdit}
-      className={cx(shared, "min-h-7 cursor-text transition-colors hover:bg-fc-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent", className)}
+      className={cx(shared, "min-h-7 cursor-text transition-colors hover:bg-fc-panel focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent", className)}
     >
       {value.trim() ? <RichText text={value} getItem={getItem} /> : <span className="text-fc-faint">{placeholder}</span>}
     </div>
@@ -315,7 +315,7 @@ function ToolButton({ label, onAct, className, children }: ToolButtonProps) {
       onMouseDown={keepFocus}
       onClick={onAct}
       className={cx(
-        "inline-flex h-8 min-w-8 items-center justify-center rounded-lg text-fc-ink-2 transition-colors hover:bg-fc-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+        "inline-flex h-8 min-w-8 items-center justify-center rounded-lg text-fc-ink-2 transition-colors hover:bg-fc-chip focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
         className
       )}
     >
@@ -344,7 +344,7 @@ function ReferenceMenu({ references, onPick }: ReferenceMenuProps) {
         onMouseDown={keepFocus}
         onClick={() => setOpen((o) => !o)}
         className={cx(
-          "inline-flex h-8 items-center rounded-lg px-2.5 text-[13px] font-medium text-fc-accent transition-colors hover:bg-fc-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+          "inline-flex h-8 items-center rounded-lg px-2.5 text-[13px] font-medium text-fc-accent transition-colors hover:bg-fc-accent-soft focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
           open && "bg-fc-accent-soft"
         )}
       >
@@ -363,7 +363,7 @@ function ReferenceMenu({ references, onPick }: ReferenceMenuProps) {
                 close();
                 onPick(item);
               }}
-              className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left hover:bg-fc-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left hover:bg-fc-chip focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
             >
               <span aria-hidden="true" className="h-8 w-[22px] shrink-0 rounded-[5px]" style={{ background: item.bg }} />
               <span className="flex min-w-0 flex-col">

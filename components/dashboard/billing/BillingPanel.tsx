@@ -55,7 +55,7 @@ function PeriodToggle({ options, value, onChange }: { options: BillingInterval[]
             onClick={() => onChange(interval)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cx(
-              "h-8 rounded-full border px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+              "h-8 rounded-full border px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
               on ? "border-fc-field bg-white text-fc-ink" : "border-transparent bg-transparent text-[#5F5F6B] hover:text-fc-ink"
             )}
           >

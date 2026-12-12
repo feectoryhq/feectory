@@ -131,7 +131,7 @@ function HookPicker({ value, onChange }: HookPickerProps) {
             data-hook={h.id}
             onClick={() => onChange(h.id)}
             className={cx(
-              "flex items-center gap-3 rounded-[10px] border p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+              "flex items-center gap-3 rounded-[10px] border p-2 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
               on ? "border-fc-accent-line bg-fc-accent-soft" : "border-transparent bg-white hover:bg-fc-panel"
             )}
           >
@@ -216,7 +216,7 @@ function DemoUpload({ demo, onChange }: DemoUploadProps) {
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="h-8 shrink-0 rounded-lg px-2.5 text-[13px] font-medium text-fc-accent hover:bg-fc-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+          className="h-8 shrink-0 rounded-lg px-2.5 text-[13px] font-medium text-fc-accent hover:bg-fc-accent-soft focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
         >
           Replace
         </button>
@@ -346,7 +346,7 @@ function Preview({ hook, demo, transition, captions, music, endCard, t, total, p
             type="button"
             onClick={onToggle}
             aria-label={playing ? "Pause preview" : "Play preview"}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white hover:bg-white/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
           >
             {playing ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
           </button>
@@ -378,7 +378,7 @@ function Preview({ hook, demo, transition, captions, music, endCard, t, total, p
             e.currentTarget.setPointerCapture?.(e.pointerId);
           }}
           onPointerMove={(e) => e.buttons === 1 && seekFromPointer(e)}
-          className="relative flex h-10 cursor-pointer touch-none select-none gap-[3px] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
+          className="relative flex h-10 cursor-pointer touch-none select-none gap-[3px] rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
         >
           <div className="flex min-w-[56px] flex-col justify-center rounded-l-lg rounded-r-[3px] bg-fc-accent px-2.5 text-white" style={{ flex: hook.secs }}>
             <span className="text-[11px] font-semibold">Hook</span>
@@ -388,7 +388,7 @@ function Preview({ hook, demo, transition, captions, music, endCard, t, total, p
             <span className="truncate text-[11px] font-semibold">Your demo</span>
             <span className="text-[11px] text-[#5F5F6B]">{fmt(demo.secs)}</span>
           </div>
-          <div aria-hidden="true" className="pointer-events-none absolute -bottom-1 -top-1 w-0.5 -translate-x-1/2 rounded-sm bg-fc-ink" style={{ left: `${(t / total) * 100}%` }} />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-1 -top-1 w-0.5 -translate-x-1/2 rounded-xs bg-fc-ink" style={{ left: `${(t / total) * 100}%` }} />
         </div>
         <span className="text-xs text-fc-muted">
           {transition} on beat · total {fmt(total)}
@@ -429,7 +429,7 @@ function TransitionPicker({ value, onChange }: TransitionPickerProps) {
             data-value={tr}
             onClick={() => onChange(tr)}
             className={cx(
-              "h-8 flex-1 rounded-lg border text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+              "h-8 flex-1 rounded-lg border text-[13px] font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
               on ? "border-fc-field bg-white text-fc-ink" : "border-transparent bg-transparent text-[#5F5F6B] hover:text-fc-ink"
             )}
           >
@@ -603,7 +603,7 @@ export default function HookDemoView({ initialHookId }: { initialHookId: string 
               </label>
               <label className="flex flex-col gap-1.5 text-xs font-medium text-fc-ink-3">
                 End card text
-                <input value={endCard} onChange={(e) => setEndCard(e.target.value)} maxLength={60} className="h-9 w-full rounded-[9px] border border-fc-field bg-white px-2.5 text-[13px] font-normal text-fc-ink focus:border-fc-accent focus:shadow-fc-focus focus:outline-none" />
+                <input value={endCard} onChange={(e) => setEndCard(e.target.value)} maxLength={60} className="h-9 w-full rounded-[9px] border border-fc-field bg-white px-2.5 text-[13px] font-normal text-fc-ink focus:border-fc-accent focus:shadow-fc-focus focus:outline-hidden" />
               </label>
             </aside>
           </div>

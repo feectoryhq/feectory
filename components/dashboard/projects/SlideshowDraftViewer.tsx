@@ -13,7 +13,7 @@ interface SlideshowDraftViewerProps {
 }
 
 const navButton =
-  "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-fc-field bg-white text-fc-ink transition-colors hover:bg-fc-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent";
+  "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-fc-field bg-white text-fc-ink transition-colors hover:bg-fc-panel focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent";
 
 // A slideshow draft, slide by slide: the same slide card as the catalog
 // viewer, with the note for the current slide and a thumbnail strip.
@@ -67,7 +67,7 @@ export default function SlideshowDraftViewer({ title, body, onClose }: Slideshow
                 aria-current={i === idx ? "true" : undefined}
                 onClick={() => setIdx(i)}
                 className={cx(
-                  "rounded-md border-2 p-0 text-[11px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+                  "rounded-md border-2 p-0 text-[11px] font-semibold text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
                   i === idx ? "border-fc-accent" : "border-transparent hover:border-fc-accent-line"
                 )}
                 style={{ aspectRatio: "3 / 4", background: s.bg }}

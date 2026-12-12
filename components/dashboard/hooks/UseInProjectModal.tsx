@@ -166,10 +166,10 @@ export function SavedToast({ toast, onDismiss }: SavedToastProps) {
           <span className="min-w-0 truncate">
             Saved to <span className="font-semibold">{toast.name}</span>
           </span>
-          <Link href={routes.project(toast.id)} className="shrink-0 rounded-md px-2 py-1 font-medium text-[#C9C9F5] no-underline hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+          <Link href={routes.project(toast.id)} className="shrink-0 rounded-md px-2 py-1 font-medium text-[#C9C9F5] no-underline hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white">
             Open project
           </Link>
-          <button type="button" aria-label="Dismiss" onClick={onDismiss} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+          <button type="button" aria-label="Dismiss" onClick={onDismiss} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white/70 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white">
             <CloseIcon size={14} />
           </button>
         </div>

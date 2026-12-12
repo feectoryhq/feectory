@@ -26,7 +26,7 @@ function CollectionCard({ collection, getItem }: { collection: CollectionView; g
   return (
     <Link
       href={routes.collection(collection.id)}
-      className="group flex flex-col gap-3.5 rounded-2xl border border-fc-line bg-white px-2.5 pb-4 pt-2.5 text-fc-ink no-underline transition-shadow hover:shadow-fc-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
+      className="group flex flex-col gap-3.5 rounded-2xl border border-fc-line bg-white px-2.5 pb-4 pt-2.5 text-fc-ink no-underline transition-shadow hover:shadow-fc-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2"
     >
       <div aria-hidden="true" className="grid aspect-[4/3] grid-cols-2 gap-1 overflow-hidden rounded-[10px]">
         {[0, 1, 2, 3].map((i) =>
@@ -147,7 +147,7 @@ export default function CollectionsView() {
             <button
               type="button"
               onClick={openCreate}
-              className="flex min-h-[180px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#DCDCE3] bg-fc-panel text-sm font-medium text-fc-ink-3 transition-colors hover:border-fc-accent-line hover:text-fc-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent min-[560px]:min-h-[280px]"
+              className="flex min-h-[180px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#DCDCE3] bg-fc-panel text-sm font-medium text-fc-ink-3 transition-colors hover:border-fc-accent-line hover:text-fc-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent min-[560px]:min-h-[280px]"
             >
               <span aria-hidden="true" className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-fc-field bg-white text-fc-accent">
                 <PlusIcon size={18} strokeWidth={2} />

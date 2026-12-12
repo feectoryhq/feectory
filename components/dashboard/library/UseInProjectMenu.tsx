@@ -66,7 +66,7 @@ export default function UseInProjectMenu({ item, placement = "below", align = "l
                   type="button"
                   role="menuitem"
                   onClick={() => pick(p)}
-                  className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-left hover:bg-fc-panel focus-visible:bg-fc-panel focus-visible:outline-none"
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-left hover:bg-fc-panel focus-visible:bg-fc-panel focus-visible:outline-hidden"
                 >
                   <AppBadge initial={p.targetApp.initial} color={p.targetApp.color} size={22} />
                   <span className="min-w-0 flex-1 truncate text-sm">{p.name}</span>
@@ -87,7 +87,7 @@ export default function UseInProjectMenu({ item, placement = "below", align = "l
               type="button"
               role="menuitem"
               onClick={createNew}
-              className="flex h-10 w-full items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-fc-accent hover:bg-fc-accent-soft focus-visible:bg-fc-accent-soft focus-visible:outline-none"
+              className="flex h-10 w-full items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-fc-accent hover:bg-fc-accent-soft focus-visible:bg-fc-accent-soft focus-visible:outline-hidden"
             >
               <PlusIcon size={16} />
               New project from this ad

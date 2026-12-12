@@ -124,7 +124,7 @@ export default function SlideshowViewer({ id }: { id: string }) {
           aria-modal="true"
           aria-labelledby="ss-title"
           tabIndex={-1}
-          className="mx-auto flex min-h-full w-full max-w-[960px] flex-wrap overflow-hidden bg-white text-fc-ink shadow-[0_24px_64px_rgba(23,23,40,0.22),0_2px_8px_rgba(23,23,40,0.08)] outline-none sm:min-h-0 sm:rounded-[18px]"
+          className="mx-auto flex min-h-full w-full max-w-[960px] flex-wrap overflow-hidden bg-white text-fc-ink shadow-[0_24px_64px_rgba(23,23,40,0.22),0_2px_8px_rgba(23,23,40,0.08)] outline-hidden sm:min-h-0 sm:rounded-[18px]"
         >
           {/* Slide stage */}
           <div className="box-border flex min-w-0 flex-[1_1_440px] flex-col items-center gap-5 bg-[#F7F7F8] px-4 py-6 sm:p-8">
@@ -133,7 +133,7 @@ export default function SlideshowViewer({ id }: { id: string }) {
                 type="button"
                 aria-label="Previous slide"
                 onClick={prev}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-fc-field bg-white text-fc-ink transition-colors hover:bg-fc-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-fc-field bg-white text-fc-ink transition-colors hover:bg-fc-panel focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
               >
                 <ChevronLeftIcon size={18} strokeWidth={1.8} />
               </button>
@@ -159,7 +159,7 @@ export default function SlideshowViewer({ id }: { id: string }) {
                 type="button"
                 aria-label="Next slide"
                 onClick={next}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-fc-field bg-white text-fc-ink transition-colors hover:bg-fc-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-fc-field bg-white text-fc-ink transition-colors hover:bg-fc-panel focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
               >
                 <ChevronRightIcon size={18} strokeWidth={1.8} />
               </button>
@@ -189,7 +189,7 @@ export default function SlideshowViewer({ id }: { id: string }) {
               <Link
                 href={routes.slideshows}
                 aria-label="Close"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-fc-ink-3 hover:bg-fc-chip hover:text-fc-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-fc-ink-3 hover:bg-fc-chip hover:text-fc-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent"
               >
                 <CloseIcon size={18} strokeWidth={1.8} />
               </Link>
@@ -213,7 +213,7 @@ export default function SlideshowViewer({ id }: { id: string }) {
                     aria-current={i === idx ? "true" : undefined}
                     onClick={() => setIdx(i)}
                     className={cx(
-                      "rounded-md border-2 p-0 text-[11px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-1",
+                      "rounded-md border-2 p-0 text-[11px] font-semibold text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-1",
                       i === idx ? "border-fc-accent" : "border-transparent hover:border-fc-accent-line"
                     )}
                     style={{ aspectRatio: "3 / 4", background: s.bg }}

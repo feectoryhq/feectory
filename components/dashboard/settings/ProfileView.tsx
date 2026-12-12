@@ -26,7 +26,7 @@ function ProfilePhoto({ user }: { user: WorkspaceUser | null }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={avatarUrl} alt="" width={64} height={64} referrerPolicy="no-referrer" className="h-16 w-16 shrink-0 rounded-full object-cover" />
       ) : (
-        <Avatar initial={displayName(user).charAt(0)} size={64} className="!text-2xl" />
+        <Avatar initial={displayName(user).charAt(0)} size={64} className="text-2xl!" />
       )}
       <Button size="sm" className="h-9 rounded-[10px]" onClick={() => comingSoon("Photo uploads are coming soon.")}>
         Upload photo

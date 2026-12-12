@@ -102,7 +102,7 @@ async function signOut() {
 function AccountMenu({ onNavigate }: { onNavigate: () => void }) {
   const { user } = useWorkspace();
   const name = displayName(user);
-  const itemCls = "flex h-[38px] items-center gap-2.5 rounded-lg px-2.5 text-sm text-fc-ink no-underline hover:bg-[#F7F7F8] focus-visible:bg-[#F7F7F8] focus-visible:outline-none";
+  const itemCls = "flex h-[38px] items-center gap-2.5 rounded-lg px-2.5 text-sm text-fc-ink no-underline hover:bg-[#F7F7F8] focus-visible:bg-[#F7F7F8] focus-visible:outline-hidden";
   return (
     <div role="menu" aria-label="Account" className="flex flex-col gap-0.5 rounded-[14px] border border-fc-field bg-white p-1.5 shadow-fc-pop">
       <div className="mb-1 flex items-center gap-2.5 border-b border-fc-line-soft px-2.5 pb-3 pt-2.5">
@@ -161,7 +161,7 @@ function AccountButton({ compact }: { compact?: boolean }) {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cx(
-          "flex items-center rounded-[10px] text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+          "flex items-center rounded-[10px] text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
           compact ? "h-11 w-11 justify-center rounded-full" : "w-full gap-2.5 overflow-hidden p-2 transition-[padding] duration-200 collapsed:p-1 motion-reduce:transition-none",
           open ? "bg-fc-chip" : "hover:bg-fc-chip"
         )}
@@ -185,7 +185,7 @@ function AccountButton({ compact }: { compact?: boolean }) {
 const FADE = "transition-opacity duration-200 collapsed:opacity-0 motion-reduce:transition-none";
 const NAV_TOOLTIP = "nav-tooltip";
 const SIDEBAR_TOOLTIP = "sidebar-tooltip";
-const tooltipCls = "!z-[60] !rounded-lg !bg-fc-ink !px-2.5 !py-1.5 !text-xs !font-medium !text-white !shadow-fc-pop";
+const tooltipCls = "z-[60]! rounded-lg! bg-fc-ink! px-2.5! py-1.5! text-xs! font-medium! text-white! shadow-fc-pop!";
 
 function Brand() {
   return (
@@ -201,7 +201,7 @@ function Brand() {
 }
 
 const sidebarToggleCls =
-  "flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-fc-muted transition-colors hover:bg-fc-chip hover:text-fc-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent";
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-fc-muted transition-colors hover:bg-fc-chip hover:text-fc-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent";
 
 interface FullNavProps {
   current: string;
@@ -263,7 +263,7 @@ function FullNav({ current, onNavigate, onToggle, collapsed = false }: FullNavPr
                 aria-current={on ? "page" : undefined}
                 {...tip(label)}
                 className={cx(
-                  "flex h-10 items-center gap-3 overflow-hidden whitespace-nowrap rounded-[10px] px-3 text-sm font-medium no-underline transition-[color,background-color,padding] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent collapsed:px-[11px] motion-reduce:transition-none",
+                  "flex h-10 items-center gap-3 overflow-hidden whitespace-nowrap rounded-[10px] px-3 text-sm font-medium no-underline transition-[color,background-color,padding] duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent collapsed:px-[11px] motion-reduce:transition-none",
                   on ? "bg-fc-accent-tint text-fc-accent-ink" : "text-fc-ink-2 hover:bg-fc-chip hover:text-fc-ink"
                 )}
               >
@@ -303,7 +303,7 @@ function RailNav({ current }: { current: string }) {
                 data-tooltip-content={label}
                 aria-current={on ? "page" : undefined}
                 className={cx(
-                  "flex h-11 w-11 items-center justify-center rounded-[10px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+                  "flex h-11 w-11 items-center justify-center rounded-[10px] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
                   on ? "bg-fc-accent-tint text-fc-accent-ink" : "text-fc-ink-2 hover:bg-fc-chip"
                 )}
               >
@@ -381,7 +381,7 @@ function ResizeHandle() {
         e.preventDefault();
         resize(next, true);
       }}
-      className="group/handle absolute inset-y-0 -right-1.5 z-10 w-3 cursor-col-resize touch-none focus-visible:outline-none"
+      className="group/handle absolute inset-y-0 -right-1.5 z-10 w-3 cursor-col-resize touch-none focus-visible:outline-hidden"
     >
       {/* The edge line lights up on hover and while dragging. */}
       <span

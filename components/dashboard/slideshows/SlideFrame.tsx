@@ -28,7 +28,7 @@ export default function SlideFrame({ text, bg, index, count, footer, tag, classN
         </span>
         {tag && <span className="truncate rounded-full bg-white/20 px-2 py-0.5 text-[10px] uppercase tracking-[0.06em]">{tag}</span>}
       </span>
-      <span className="whitespace-pre-line break-words text-[22px] font-bold leading-7 tracking-[-0.01em] text-white sm:text-[26px] sm:leading-8">{text}</span>
+      <span className="whitespace-pre-line wrap-break-word text-[22px] font-bold leading-7 tracking-[-0.01em] text-white sm:text-[26px] sm:leading-8">{text}</span>
       <span className="text-xs text-white/85">{footer}</span>
     </div>
   );

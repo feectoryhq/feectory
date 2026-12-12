@@ -23,7 +23,7 @@ export default function NotFound() {
       </header>
 
       <section className="flex flex-1 flex-col items-center justify-center px-6 pb-24 text-center">
-        <p aria-hidden="true" className="m-0 select-none bg-gradient-to-b from-fc-accent to-[#B9B9F0] bg-clip-text text-[128px] font-bold leading-none tracking-[-0.06em] text-transparent md:text-[200px]">
+        <p aria-hidden="true" className="m-0 select-none bg-linear-to-b from-fc-accent to-[#B9B9F0] bg-clip-text text-[128px] font-bold leading-none tracking-[-0.06em] text-transparent md:text-[200px]">
           404
         </p>
         <h1 className="m-0 mt-4 text-[32px] font-semibold leading-10 tracking-[-0.02em] md:mt-6 md:text-[44px] md:leading-[52px]">

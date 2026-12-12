@@ -63,7 +63,7 @@ export function IconButton({ label, className, size = 40, variant = "secondary",
       title={label}
       style={{ width: size, height: size }}
       className={cx(
-        "inline-flex shrink-0 items-center justify-center rounded-[10px] border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+        "inline-flex shrink-0 items-center justify-center rounded-[10px] border transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
         variant === "secondary" && "border-fc-field bg-white text-fc-ink-2 hover:bg-fc-panel",
         variant === "ghost" && "border-transparent bg-transparent text-fc-muted hover:bg-fc-chip hover:text-fc-ink",
         variant === "primary" && "border-fc-accent bg-fc-accent text-white hover:bg-fc-accent-hover",
@@ -89,7 +89,7 @@ export function Pill({ selected, className, children, ...rest }: PillProps) {
       type="button"
       aria-pressed={selected}
       className={cx(
-        "inline-flex h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+        "inline-flex h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
         selected ? "border-fc-accent-line bg-fc-accent-tint text-fc-accent-ink" : "border-fc-field bg-white text-fc-ink-2 hover:bg-fc-panel",
         className
       )}
@@ -150,7 +150,7 @@ export function SegmentedTabs<T extends string>({ options, value, onChange, labe
             aria-selected={on}
             onClick={() => onChange(id)}
             className={cx(
-              "h-8 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent",
+              "h-8 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent",
               on ? "border-fc-field bg-white text-fc-ink" : "border-transparent bg-transparent text-[#5F5F6B] hover:text-fc-ink"
             )}
           >
@@ -247,7 +247,7 @@ export function SearchInput({ label, className, inputClassName, ...rest }: Searc
       <span className="sr-only">{label}</span>
       <input
         type="search"
-        className={cx("min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-fc-ink outline-none placeholder:text-fc-label focus:ring-0", inputClassName)}
+        className={cx("min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-fc-ink outline-hidden placeholder:text-fc-label focus:ring-0", inputClassName)}
         {...rest}
       />
     </label>
@@ -280,7 +280,7 @@ export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLText
   return (
     <textarea
       className={cx(
-        "w-full resize-y rounded-xl border border-fc-field bg-white p-3 text-sm leading-[21px] text-fc-ink placeholder:text-fc-label focus:border-fc-accent focus:shadow-fc-focus focus:outline-none",
+        "w-full resize-y rounded-xl border border-fc-field bg-white p-3 text-sm leading-[21px] text-fc-ink placeholder:text-fc-label focus:border-fc-accent focus:shadow-fc-focus focus:outline-hidden",
         className
       )}
       {...rest}
@@ -304,18 +304,18 @@ export function Switch({ checked, onChange, label, className }: SwitchProps) {
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cx(
-        "relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2",
+        "relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fc-accent focus-visible:ring-offset-2",
         checked ? "bg-fc-accent" : "bg-[#D4D4DC]",
         className
       )}
     >
-      <span className={cx("inline-block h-5 w-5 rounded-full bg-white shadow transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
+      <span className={cx("inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
     </button>
   );
 }
 
 export function Checkbox({ className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
-  return <input type="checkbox" className={cx("h-4 w-4 cursor-pointer rounded accent-fc-accent", className)} {...rest} />;
+  return <input type="checkbox" className={cx("h-4 w-4 cursor-pointer rounded-sm accent-fc-accent", className)} {...rest} />;
 }
 
 /* ---------- Dropdown (filter menus) ---------- */
@@ -430,7 +430,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cx(
-          "flex max-h-[90vh] w-full flex-col gap-2.5 overflow-y-auto rounded-2xl bg-white p-[22px] text-fc-ink shadow-fc-modal outline-none",
+          "flex max-h-[90vh] w-full flex-col gap-2.5 overflow-y-auto rounded-2xl bg-white p-[22px] text-fc-ink shadow-fc-modal outline-hidden",
           size === "sm" ? "max-w-[400px]" : "max-w-[560px]"
         )}
       >

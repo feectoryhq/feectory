@@ -49,7 +49,7 @@ export default function SavePopover({ itemId, onClose, className }: SavePopoverP
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Find a collection"
-            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-fc-ink outline-none placeholder:text-fc-label focus:ring-0"
+            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-fc-ink outline-hidden placeholder:text-fc-label focus:ring-0"
           />
         </label>
       </div>
@@ -77,7 +77,7 @@ export default function SavePopover({ itemId, onClose, className }: SavePopoverP
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), setCreating(false))}
                 placeholder="Collection name"
-                className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-fc-ink outline-none focus:ring-0"
+                className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-fc-ink outline-hidden focus:ring-0"
               />
             </label>
             <button type="submit" className={buttonClass({ variant: "primary", size: "sm", className: "h-9 rounded-[9px]" })}>

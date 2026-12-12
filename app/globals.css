@@ -1,6 +1,177 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@plugin "daisyui" {
+  /* Light and dark themes; pick one with data-theme on any element. */
+  themes: light --default, dark --prefersdark;
+}
+
+/* `collapsed:` styles the dashboard sidebar when it's collapsed on wide screens
+   (<html data-sidebar="collapsed">, see libs/dashboard/sidebar.ts). */
+@custom-variant collapsed {
+  @media (min-width: 1024px) {
+    [data-sidebar="collapsed"] & {
+      @slot;
+    }
+  }
+}
+
+@theme {
+  /* Feectory workspace design tokens (see the dashboard design handoff). */
+  --color-fc-accent: #5b5bd6;
+  --color-fc-accent-hover: #4b4bc4;
+  --color-fc-accent-ink: #4b4bc4;
+  --color-fc-accent-tint: #eeeefc;
+  --color-fc-accent-line: #d6d6f7;
+  --color-fc-accent-soft: #f7f7fe;
+  --color-fc-ink: #17171c;
+  --color-fc-ink-2: #3a3a44;
+  --color-fc-ink-3: #4a4a55;
+  --color-fc-muted: #6b6b76;
+  --color-fc-label: #71717c;
+  --color-fc-faint: #a8a8b2;
+  --color-fc-panel: #fafafb;
+  --color-fc-side: #fcfcfd;
+  --color-fc-chip: #f4f4f6;
+  --color-fc-line: #ececef;
+  --color-fc-line-soft: #f1f1f4;
+  --color-fc-field: #e2e2e8;
+  --color-fc-skel: #f2f2f5;
+  --color-fc-skel-2: #eeeef2;
+  --color-fc-danger: #b42f2f;
+  --color-fc-danger-line: #c93b3b;
+
+  --shadow-fc-hover: 0 8px 24px rgba(23, 23, 40, 0.08);
+  --shadow-fc-pop:
+    0 12px 32px rgba(23, 23, 40, 0.12), 0 2px 6px rgba(23, 23, 40, 0.05);
+  --shadow-fc-modal: 0 24px 64px rgba(23, 23, 40, 0.22);
+  --shadow-fc-focus: 0 0 0 3px #eeeefc;
+
+  --background-image-gradient: linear-gradient(
+    60deg,
+    #f79533,
+    #f37055,
+    #ef4e7b,
+    #a166ab,
+    #5073b8,
+    #1098ad,
+    #07b39b,
+    #6fba82
+  );
+
+  --animate-opacity: opacity 0.25s ease-in-out;
+  --animate-appearFromRight: appearFromRight 300ms ease-in-out;
+  --animate-wiggle: wiggle 1.5s ease-in-out infinite;
+  --animate-popup: popup 0.25s ease-in-out;
+  --animate-scroll: scroll 30s linear infinite;
+  --animate-blob: blob 7s infinite;
+
+  @keyframes opacity {
+    0% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes appearFromRight {
+    0% {
+      opacity: 0.3;
+      transform: translate(15%, 0px);
+    }
+    100% {
+      opacity: 1;
+      transform: translate(0);
+    }
+  }
+  @keyframes wiggle {
+    0%,
+    20%,
+    80%,
+    100% {
+      transform: rotate(0deg);
+    }
+    30%,
+    60% {
+      transform: rotate(-2deg);
+    }
+    40%,
+    70% {
+      transform: rotate(2deg);
+    }
+    45% {
+      transform: rotate(-4deg);
+    }
+    55% {
+      transform: rotate(4deg);
+    }
+  }
+  @keyframes popup {
+    0% {
+      transform: scale(0.8);
+      opacity: 0.8;
+    }
+    50% {
+      transform: scale(1.1);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  @keyframes scroll {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes blob {
+    0% {
+      transform: translate(0px, 0px) scale(1);
+    }
+    33% {
+      transform: translate(30px, -50px) scale(1.1);
+    }
+    66% {
+      transform: translate(-20px, 20px) scale(0.9);
+    }
+    100% {
+      transform: translate(0px, 0px) scale(1);
+    }
+  }
+}
+
+/* next/font sets --font-accent on the page wrapper, so the utility reads it
+   directly instead of a theme variable of the same name redefining it. */
+@utility font-accent {
+  font-family: var(--font-accent), Georgia, serif;
+}
+
+/* Tailwind v3 base styles that v4 changed; kept so the app looks the same. */
+@layer base {
+  /* v4 borders default to currentColor; v3 used gray-200. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: #e5e7eb;
+  }
+
+  /* v4 placeholders default to the text color at 50%; v3 used gray-400. */
+  input::placeholder,
+  textarea::placeholder {
+    color: #9ca3af;
+  }
+
+  /* v4 buttons use the default cursor; v3 used a pointer. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 html,
 body {
@@ -51,11 +222,13 @@ progress::-webkit-progress-value {
   animation: shimmer 1.4s linear infinite;
 }
 
+@utility btn-gradient {
+  @apply bg-gradient! bg-[length:300%_300%]! hover:saturate-[1.2] shadow-sm duration-100 border-0! border-transparent! bg-transparent! disabled:bg-none! disabled:bg-gray-500/30! text-white!;
+  animation: shimmer 3s ease-out infinite alternate;
+}
+
 @layer base {
-  .btn-gradient {
-    @apply !bg-gradient !bg-[length:300%_300%] hover:saturate-[1.2] shadow duration-100 !border-0 !border-transparent !bg-transparent animate-shimmer disabled:!bg-none disabled:!bg-gray-500/30  !text-white;
-  }
   .btn {
-    @apply !capitalize;
+    @apply capitalize!;
   }
 }

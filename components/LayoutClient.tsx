@@ -25,7 +25,7 @@ const ClientLayout = ({ children }: { children: ReactNode }) => {
       {/* Tooltips for elements with data-tooltip-id="tooltip" and data-tooltip-content */}
       <Tooltip
         id="tooltip"
-        className="z-[60] !opacity-100 max-w-sm shadow-lg"
+        className="z-[60] opacity-100! max-w-sm shadow-lg"
       />
     </>
   );
