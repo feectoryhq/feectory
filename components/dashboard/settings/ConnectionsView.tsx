@@ -2,78 +2,39 @@
 
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { AI_ASSISTANTS, CONTENT_SOURCES, MCP_SERVER_URL, WORKSPACE_TOOLS } from "@/libs/dashboard/settings-data";
-import type { AiAssistant } from "@/libs/dashboard/settings-data";
-import { Button, Switch, cx } from "../ui";
+import { CONTENT_SOURCES, WORKSPACE_TOOLS } from "@/libs/dashboard/settings-data";
+import { assistantSetups, type UsageClass } from "@/libs/dashboard/mcp-setup";
+import { Button, PillTabs, Switch } from "../ui";
 import { CheckIcon, CopyIcon } from "../icons";
+import ConnectedClients from "./ConnectedClients";
 import SettingsFrame from "./SettingsFrame";
-import { CodeIcon, MonoTile, SectionHeader, SettingsCard, StatePill, comingSoon } from "./parts";
+import { CodeIcon, MonoTile, SectionHeader, SettingsCard, comingSoon } from "./parts";
 
-interface AssistantCardProps {
-  assistant: AiAssistant;
-  connected: boolean;
-  onToggle: () => void;
-}
+/** The server's MCP setup, from the page (server side). */
+export type McpSetup = { url: string; limits: Record<UsageClass, number> } | { url: null; missing: string[] };
 
-function AssistantCard({ assistant, connected, onToggle }: AssistantCardProps) {
-  return (
-    <article
-      aria-label={assistant.name}
-      className={cx("flex flex-col gap-4 rounded-2xl border bg-white p-5", connected ? "border-fc-accent-line" : "border-fc-line")}
-    >
-      <div className="flex items-center gap-3">
-        <MonoTile size={44} bg={assistant.tileBg} fg={assistant.tileFg}>
-          {assistant.mono}
-        </MonoTile>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-[15px] font-semibold">{assistant.name}</span>
-          <span className="text-xs text-fc-muted">{assistant.by}</span>
-        </span>
-        <StatePill tone={connected ? "success" : "neutral"}>{connected ? "Connected" : "Not connected"}</StatePill>
-      </div>
-      <p className="m-0 text-sm leading-[21px] text-fc-ink-2">{assistant.desc}</p>
-      {connected && (
-        <dl className="m-0 flex flex-col gap-2.5 rounded-xl border border-fc-line bg-fc-panel p-3.5 text-[13px]">
-          <div className="flex justify-between gap-3">
-            <dt className="text-fc-muted">API key</dt>
-            <dd className="m-0 truncate font-mono text-fc-ink">{assistant.key}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-fc-muted">Used for</dt>
-            <dd className="m-0 text-right text-fc-ink">{assistant.usedFor}</dd>
-          </div>
-        </dl>
-      )}
-      <div className="mt-auto flex flex-wrap gap-2">
-        <Button variant={connected ? "secondary" : "primary"} className={cx("h-[38px]", connected && "text-fc-ink-2")} onClick={onToggle}>
-          {connected ? "Disconnect" : `Connect ${assistant.name}`}
-        </Button>
-        {connected && (
-          <Button className="h-[38px]" aria-label={`Manage ${assistant.name}`} onClick={() => comingSoon(`Managing the ${assistant.name} connection is coming soon.`)}>
-            Manage
-          </Button>
-        )}
-      </div>
-    </article>
-  );
-}
-
-function McpServer() {
-  const [copied, setCopied] = useState(false);
+function useCopy() {
+  const [copied, setCopied] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-
-  async function copy() {
+  async function copy(text: string, key = text) {
     try {
-      await navigator.clipboard.writeText(MCP_SERVER_URL);
-      setCopied(true);
+      await navigator.clipboard.writeText(text);
+      setCopied(key);
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => setCopied(false), 2000);
+      timer.current = setTimeout(() => setCopied(null), 2000);
     } catch {
-      toast.error("Could not copy. Select the URL and copy it manually.");
+      toast.error("Could not copy. Select the text and copy it manually.");
     }
   }
+  return { copied, copy };
+}
 
+const copyButton =
+  "inline-flex h-[30px] shrink-0 items-center gap-1 rounded-lg border border-fc-field bg-white px-2.5 text-xs font-medium text-fc-ink transition-colors hover:bg-fc-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent";
+
+function McpServer({ url }: { url: string }) {
+  const { copied, copy } = useCopy();
   return (
     <SettingsCard className="flex flex-wrap items-center gap-4 bg-fc-panel p-5">
       <span aria-hidden="true" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-fc-accent-tint text-fc-accent">
@@ -81,7 +42,7 @@ function McpServer() {
       </span>
       <span className="flex min-w-0 flex-[1_1_280px] flex-col gap-0.5">
         <span className="text-[15px] font-semibold">Use Feectory from your assistant</span>
-        <span className="text-[13px] text-fc-muted">Add this MCP server in Claude or Codex to search your library and collections from chat.</span>
+        <span className="text-[13px] text-fc-muted">Add this MCP server to Claude, ChatGPT, Codex or Gemini to search the Library and save drafts to your projects from chat.</span>
       </span>
       <div className="flex h-10 min-w-0 flex-[1_1_260px] items-center gap-2 rounded-[10px] border border-fc-field bg-white pl-3 pr-1.5 focus-within:border-fc-accent focus-within:shadow-fc-focus">
         <label htmlFor="mcp-url" className="sr-only">
@@ -91,38 +52,95 @@ function McpServer() {
           id="mcp-url"
           type="text"
           readOnly
-          value={MCP_SERVER_URL}
+          value={url}
           onFocus={(e) => e.target.select()}
           className="min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[13px] text-fc-ink outline-none focus:ring-0"
         />
-        <button
-          type="button"
-          onClick={copy}
-          aria-label={copied ? "Copied MCP server URL" : "Copy MCP server URL"}
-          className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-lg border border-fc-field bg-white px-2.5 text-xs font-medium text-fc-ink transition-colors hover:bg-fc-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fc-accent"
-        >
-          {copied ? <CheckIcon size={14} className="text-fc-accent" /> : <CopyIcon size={14} className="text-fc-muted" />}
-          {copied ? "Copied" : "Copy"}
+        <button type="button" onClick={() => copy(url)} aria-label={copied === url ? "Copied MCP server URL" : "Copy MCP server URL"} className={copyButton}>
+          {copied === url ? <CheckIcon size={14} className="text-fc-accent" /> : <CopyIcon size={14} className="text-fc-muted" />}
+          {copied === url ? "Copied" : "Copy"}
         </button>
         <span role="status" className="sr-only">
-          {copied ? "MCP server URL copied to clipboard" : ""}
+          {copied === url ? "MCP server URL copied to clipboard" : ""}
         </span>
       </div>
     </SettingsCard>
   );
 }
 
-function AiAssistants() {
-  const [connected, setConnected] = useState<Record<string, boolean>>(() => Object.fromEntries(AI_ASSISTANTS.map((a) => [a.id, a.connected])));
+function McpDisabled({ missing }: { missing: string[] }) {
+  return (
+    <SettingsCard className="flex flex-col gap-2 bg-fc-panel p-5">
+      <span className="text-[15px] font-semibold">The MCP server is off on this deployment</span>
+      <p className="m-0 text-[13px] leading-5 text-fc-muted">
+        To let assistants connect, set these environment variables and redeploy (see docs/mcp.md):
+      </p>
+      <ul className="m-0 flex list-disc flex-col gap-1 pl-5 font-mono text-[13px] text-fc-ink-2">
+        {missing.map((m) => (
+          <li key={m}>{m}</li>
+        ))}
+      </ul>
+    </SettingsCard>
+  );
+}
+
+function SetupSteps({ url }: { url: string }) {
+  const setups = assistantSetups(url);
+  const [current, setCurrent] = useState(setups[0].id);
+  const { copied, copy } = useCopy();
+  const setup = setups.find((s) => s.id === current) || setups[0];
+  return (
+    <div className="flex flex-col gap-3.5">
+      <PillTabs label="Assistant" value={current} onChange={setCurrent} options={setups.map((s) => ({ value: s.id, label: s.name }))} />
+      <SettingsCard className="flex flex-col gap-4 p-5">
+        <div className="flex items-center gap-3">
+          <MonoTile size={44} bg={setup.tileBg} fg={setup.tileFg}>
+            {setup.mono}
+          </MonoTile>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-[15px] font-semibold">{setup.name}</span>
+            <span className="text-xs text-fc-muted">{setup.by}</span>
+          </span>
+        </div>
+        <ol className="m-0 flex list-decimal flex-col gap-3 pl-5 text-sm leading-[21px] text-fc-ink-2">
+          {setup.steps.map((step, i) => (
+            <li key={i} className="pl-1">
+              {step.text}
+              {step.code && (
+                <div className="mt-2 flex items-start gap-2 rounded-[10px] border border-fc-line bg-fc-panel py-2 pl-3 pr-1.5">
+                  <pre className="m-0 min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-[13px] leading-5 text-fc-ink">{step.code}</pre>
+                  <button type="button" onClick={() => copy(step.code!, `${setup.id}-${i}`)} aria-label="Copy" className={copyButton}>
+                    {copied === `${setup.id}-${i}` ? <CheckIcon size={14} className="text-fc-accent" /> : <CopyIcon size={14} className="text-fc-muted" />}
+                    {copied === `${setup.id}-${i}` ? "Copied" : "Copy"}
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+        {setup.note && <p className="m-0 text-xs leading-[18px] text-fc-muted">{setup.note}</p>}
+      </SettingsCard>
+    </div>
+  );
+}
+
+function AiAssistants({ mcp }: { mcp: McpSetup }) {
   return (
     <section aria-labelledby="ai-heading" className="flex flex-col gap-3.5">
-      <SectionHeader id="ai-heading" title="AI assistants" description="Use Claude or Codex to analyse hooks, draft briefs and write scripts from your references." />
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4">
-        {AI_ASSISTANTS.map((a) => (
-          <AssistantCard key={a.id} assistant={a} connected={connected[a.id]} onToggle={() => setConnected((c) => ({ ...c, [a.id]: !c[a.id] }))} />
-        ))}
-      </div>
-      <McpServer />
+      <SectionHeader
+        id="ai-heading"
+        title="AI assistants"
+        description="Connect your assistant to search the Library, read breakdowns, and save briefs, hooks, scripts and slideshows to your projects. It signs in with your Feectory account and can't delete anything."
+      />
+      {mcp.url === null ? (
+        <McpDisabled missing={mcp.missing} />
+      ) : (
+        <>
+          <McpServer url={mcp.url} />
+          <SetupSteps url={mcp.url} />
+          <ConnectedClients limits={mcp.limits} />
+        </>
+      )}
     </section>
   );
 }
@@ -170,10 +188,10 @@ function WorkspaceTools() {
   );
 }
 
-export default function ConnectionsView() {
+export default function ConnectionsView({ mcp }: { mcp: McpSetup }) {
   return (
     <SettingsFrame section="connections">
-      <AiAssistants />
+      <AiAssistants mcp={mcp} />
       <ContentSources />
       <WorkspaceTools />
     </SettingsFrame>

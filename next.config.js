@@ -9,6 +9,14 @@ const nextConfig = {
     // Remote images allowed in next/image `src`: Google account avatars only.
     remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }],
   },
+  async rewrites() {
+    return [
+      // OAuth protected resource metadata for the MCP server (RFC 9728): the
+      // root form, and the path-inserted form for the /mcp resource.
+      { source: "/.well-known/oauth-protected-resource", destination: "/api/mcp/metadata" },
+      { source: "/.well-known/oauth-protected-resource/:path*", destination: "/api/mcp/metadata" },
+    ];
+  },
   async headers() {
     return [
       {

@@ -10,6 +10,7 @@ import SavePopover from "../SavePopover";
 import { AppBadge, Button, Tag, cx, useOutsideClose } from "../ui";
 import { BookmarkIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "../icons";
 import UseInProjectModal, { SavedToast, type SavedProject } from "../hooks/UseInProjectModal";
+import SlideFrame from "./SlideFrame";
 import SlideshowsView from "./SlideshowsView";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea, select, [tabindex]:not([tabindex="-1"])';
@@ -136,7 +137,7 @@ export default function SlideshowViewer({ id }: { id: string }) {
               >
                 <ChevronLeftIcon size={18} strokeWidth={1.8} />
               </button>
-              <div
+              <SlideFrame
                 aria-live="polite"
                 aria-label={`Slide ${idx + 1} of ${n}`}
                 role="group"
@@ -148,15 +149,12 @@ export default function SlideshowViewer({ id }: { id: string }) {
                   touchX.current = null;
                   if (Math.abs(dx) > 40) (dx < 0 ? next : prev)();
                 }}
-                className="relative box-border flex w-full max-w-[360px] flex-col justify-between rounded-[14px] p-5 sm:p-7"
-                style={{ aspectRatio: "3 / 4", background: cur.bg }}
-              >
-                <span className="text-xs font-semibold text-white/85">
-                  {idx + 1} / {n}
-                </span>
-                <span className="whitespace-pre-line text-[22px] font-bold leading-7 tracking-[-0.01em] text-white sm:text-[26px] sm:leading-8">{cur.text}</span>
-                <span className="text-xs text-white/85">{show.handle}</span>
-              </div>
+                text={cur.text}
+                bg={cur.bg}
+                index={idx + 1}
+                count={n}
+                footer={show.handle}
+              />
               <button
                 type="button"
                 aria-label="Next slide"

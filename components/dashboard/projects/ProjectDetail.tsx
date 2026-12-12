@@ -16,6 +16,7 @@ import { AccentTitle, ActionMenu, ConfirmDialog, ItemPickerModal, NotFoundState 
 import { UploadIcon } from "../collections/icons";
 import BriefEditor from "./BriefEditor";
 import ProjectAssets from "./ProjectAssets";
+import ProjectDrafts from "./ProjectDrafts";
 
 async function copyBriefLink(id: string) {
   try {
@@ -182,7 +183,7 @@ type ProjectDialog = "refs" | "rename" | "delete";
 
 export default function ProjectDetail({ id }: { id: string }) {
   const router = useRouter();
-  const { hydrated, user, getProject, getItem, updateProject, deleteProject } = useWorkspace();
+  const { hydrated, user, getProject, getItem, updateProject, saveBriefField, addToProject, removeFromProject, setReferenceUse, deleteProject } = useWorkspace();
   const project = getProject(id);
   const [dialog, setDialog] = useState<ProjectDialog | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -192,13 +193,8 @@ export default function ProjectDetail({ id }: { id: string }) {
   const brief = useMemo(() => (project ? projectBrief(project) : null), [project]);
   const uses: Record<string, ReferenceLabel> = project ? projectRefUses(project) : {};
 
-  const saveBrief = useCallback(
-    (key: keyof ProjectBrief, text: string) => {
-      const current = getProject(id);
-      if (current) updateProject(id, { brief: { ...projectBrief(current), [key]: text } });
-    },
-    [getProject, id, updateProject]
-  );
+  // Only the edited field is sent, so fields changed elsewhere are kept.
+  const saveBrief = useCallback((key: keyof ProjectBrief, text: string) => saveBriefField(id, key, text), [id, saveBriefField]);
 
   const crumbs = [{ label: "Projects", href: routes.projects }, { label: !hydrated || leaving ? "…" : project ? project.name : "Not found" }];
 
@@ -233,13 +229,14 @@ export default function ProjectDetail({ id }: { id: string }) {
     toast.success(published ? "Moved back to In progress" : "Marked as published");
   };
 
-  const setUse = (itemId: string, use: ReferenceLabel) => updateProject(id, { refUses: { ...uses, [itemId]: use } });
+  const setUse = (itemId: string, use: ReferenceLabel) => setReferenceUse(id, itemId, use);
   const toggleRef = (itemId: string, inside: boolean) => {
     const current = getProject(id);
     if (!current) return;
     const has = current.refIds.includes(itemId);
     if (inside === has) return;
-    updateProject(id, { refIds: inside ? [...current.refIds, itemId] : current.refIds.filter((x) => x !== itemId) });
+    if (inside) addToProject(id, "refIds", [itemId]);
+    else removeFromProject(id, "refIds", [itemId]);
   };
   const removeRef = (item: LibraryItem) => {
     toggleRef(item.id, false);
@@ -356,6 +353,8 @@ export default function ProjectDetail({ id }: { id: string }) {
           <BriefEditor brief={brief!} references={references} getItem={getItem} onSave={saveBrief} />
           <ProjectAssets />
         </div>
+
+        <ProjectDrafts projectId={id} getItem={getItem} />
       </PageBody>
 
       <ItemPickerModal

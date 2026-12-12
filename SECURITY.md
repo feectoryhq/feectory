@@ -12,4 +12,4 @@ We'll confirm we received your report within 3 working days and keep you updated
 
 ## Scope
 
-This covers the code in this repository and the hosted version at feectory.com. Please don't access other users' data, run denial-of-service tests, or test against accounts that aren't yours.
+This covers the code in this repository and the hosted version at feectory.com, including the MCP server (`/mcp`), its OAuth metadata (`/.well-known/oauth-protected-resource`) and the OAuth consent page (`/oauth/consent`). Please don't access other users' data, run denial-of-service tests, or test against accounts that aren't yours.

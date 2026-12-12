@@ -21,14 +21,14 @@ interface UseInProjectMenuProps {
 // open it), or start a new project from the item.
 export default function UseInProjectMenu({ item, placement = "below", align = "left", className, triggerClassName, children }: UseInProjectMenuProps) {
   const router = useRouter();
-  const { projects, updateProject, createProject } = useWorkspace();
+  const { projects, addToProject, createProject } = useWorkspace();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useOutsideClose(ref, close, open);
 
   function pick(project: ProjectView) {
-    if (!project.refIds.includes(item.id)) updateProject(project.id, { refIds: [item.id, ...project.refIds] });
+    if (!project.refIds.includes(item.id)) addToProject(project.id, "refIds", [item.id], { prepend: true });
     setOpen(false);
     router.push(routes.project(project.id));
   }

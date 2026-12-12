@@ -52,7 +52,7 @@
 | **📁 Projects** | Start from a brief and keep the examples you're using as references next to it. |
 | **⚡ Hooks** | Short openers, 3 to 5 seconds, to pick from and stitch onto your own app demo. |
 | **🖼️ Slideshows** | Photo carousels, slide by slide, to study their pacing. |
-| **🤖 Your AI agents** *(coming soon)* | Connect Claude or Codex with your own subscription, through an MCP server, so your agent can search your library and collections and draft briefs, scripts and captions from your saved references. |
+| **🤖 Your AI agents** | Connect Claude, ChatGPT, Codex or Gemini with your own subscription through Feectory's MCP server. Your assistant can search the Library, read breakdowns, and save briefs, hooks, scripts and slideshows to your projects. See [docs/mcp.md](docs/mcp.md). |
 
 Saves, collections, projects and followed apps are stored per user, with row-level security limiting every row to its owner.
 
@@ -88,6 +88,15 @@ The app reads library content only through a `CatalogProvider` (`libs/catalog/ty
 - `api`: a Data API over HTTP (`libs/catalog/api.ts`), set with `CATALOG_API_URL` and `CATALOG_API_KEY`. The key is only used on the server.
 
 Hosted media always goes through `/api/media/<item>/<variant>`, which checks access and redirects to a short-lived signed link from the provider. Video needs a signed-in user with workspace access (the pilot list or, with billing on, a working plan); thumbnails and posters are public so shared collections can show them.
+
+### MCP server
+
+`/mcp` is a remote MCP server (stateless Streamable HTTP) for assistants. People connect with their Feectory account:
+
+- **Sign-in.** Supabase Auth's OAuth 2.1 server signs them in, and `/oauth/consent` asks them to approve the assistant.
+- **Tokens.** Each request's token is verified against Supabase's JWKS. Tokens issued to OAuth clients are blocked from the workspace tables by RLS, so assistants reach user data only through the server's own validated, rate-limited tools (`libs/mcp/`).
+- **Catalog.** The server reads the catalog through the same `CatalogProvider`, so self-hosted catalogs work unchanged.
+- **Docs.** Setup, tools, limits and self-hosting are in [docs/mcp.md](docs/mcp.md).
 
 ### Bring your own catalog
 
@@ -130,10 +139,19 @@ Open `/signin` to log in. Only addresses listed in `PILOT_EMAILS` or `ADMIN_EMAI
    supabase db push
    ```
 
-   This creates the per-user workspace tables, the collection share-link function, the waitlist table and the billing tables (unused while billing is off).
+   This creates the per-user workspace tables, the collection share-link function, the waitlist table, the billing tables (unused while billing is off), and what the MCP server needs: the OAuth-client guard, usage counters, field-level project updates and project drafts. `supabase test db` runs the database tests in `supabase/tests/` against a local Supabase.
 2. In Supabase Auth, add your local and production `/api/auth/callback` URLs as allowed redirects and configure email delivery.
 3. For sign-in links, set the **Magic Link** email template link to `<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email">Sign in</a>`. If new users sign up through email, use the same link in **Confirm Signup** with `type=signup`.
 4. Google sign-in is optional: enable the Google provider in Supabase and set `NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED=true`.
+5. For the MCP server (optional), see [docs/mcp.md](docs/mcp.md#self-hosting). In short:
+   - enable Supabase's OAuth 2.1 server, with `/oauth/consent` as the authorization path and dynamic registration on;
+   - switch to asymmetric JWT keys and enable the access token hook;
+   - add `<SITE_URL>/api/auth/callback**` to the Redirect URLs;
+   - set `MCP_ENABLED=true`, an explicit `https` `SITE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+
+   With billing on, connecting and using an assistant needs the same working plan as the workspace.
+
+   On Workers, the five `MCP_RL_*` rate-limit bindings in `wrangler.jsonc` set the per-minute limits; on Node, put a proxy rate limit in front of `/mcp`.
 
 ### Billing with Stripe (optional)
 

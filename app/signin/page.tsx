@@ -5,7 +5,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { createClient } from "@/libs/supabase/client";
+import { safeNextPath } from "@/libs/safe-redirect";
 import logo from "/public/logo.svg";
+
+// Where to go after signing in (e.g. back to an OAuth consent request).
+function nextPath(): string {
+  return safeNextPath(new URLSearchParams(window.location.search).get("next"));
+}
+
+// The auth callback, carrying `next` through the email link or Google.
+function callbackUrl(): string {
+  const next = new URLSearchParams(window.location.search).get("next");
+  const base = `${window.location.origin}/api/auth/callback`;
+  return next ? `${base}?next=${encodeURIComponent(safeNextPath(next))}` : base;
+}
 
 export default function SignIn() {
   const router = useRouter();
@@ -20,7 +33,7 @@ export default function SignIn() {
       setError("Could not sign you in. Please try again.");
     }
     createClient().auth.getUser().then(({ data: { user } }) => {
-      if (user) router.replace("/dashboard");
+      if (user) router.replace(nextPath());
     });
   }, [router]);
 
@@ -32,7 +45,7 @@ export default function SignIn() {
 
     const { error: signInError } = await createClient().auth.signInWithOtp({
       email: email.trim(),
-      options: { emailRedirectTo: `${window.location.origin}/api/auth/callback` },
+      options: { emailRedirectTo: callbackUrl() },
     });
 
     if (signInError) setError(signInError.message);
@@ -45,7 +58,7 @@ export default function SignIn() {
     setError("");
     const { error: signInError } = await createClient().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/api/auth/callback` },
+      options: { redirectTo: callbackUrl() },
     });
     if (signInError) {
       setError(signInError.message);
