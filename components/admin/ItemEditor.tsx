@@ -3,9 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, Field, Textarea, cx, inputClass } from "@/components/dashboard/ui";
-import { completeUploadAction, saveItemAction, setItemStatusAction, startUploadAction } from "@/app/admin/actions";
+import { completeUploadAction, prefillItemAction, saveItemAction, setItemStatusAction, startUploadAction } from "@/app/admin/actions";
 import { embedUrlFromSource, formatDuration, suggestItemId } from "@/libs/admin/embed";
-import { STRUCTURE_LABELS, formatChecks, nextSegment, parseDuration, suggestSegments, type FormatCheck } from "@/libs/admin/format";
+import {
+  STRUCTURE_GUIDE,
+  STRUCTURE_LABELS,
+  countSentences,
+  formatChecks,
+  formatSpecs,
+  nextSegment,
+  parseDuration,
+  parseTranscriptPaste,
+  suggestSegments,
+  type FormatCheck,
+} from "@/libs/admin/format";
 import { uploadVideo, type UploadPhase } from "@/libs/admin/upload-browser";
 import {
   KINDS,
@@ -170,6 +181,10 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
   const [saved, setSaved] = useState<FormState>(state);
   const [idTouched, setIdTouched] = useState(!isNew);
   const [busy, setBusy] = useState(false);
+  const [prefilling, setPrefilling] = useState(false);
+  const [prefillInfo, setPrefillInfo] = useState<string | null>(null);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [upload, setUpload] = useState<{ phase: UploadPhase; progress?: number } | null>(null);
@@ -177,7 +192,10 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
   const [current, setCurrent] = useState<AdminItem | null>(item);
 
   const dirty = useMemo(() => JSON.stringify(state) !== JSON.stringify(saved), [state, saved]);
+  const app = apps.find((a) => a.slug === state.appSlug);
   const durationSeconds = parseDuration(state.duration) ?? (state.media?.mode === "hosted" && state.media.durationSeconds ? Math.round(state.media.durationSeconds) : null);
+  const summarySentences = useMemo(() => countSentences(state.breakdown.summary), [state.breakdown.summary]);
+  const pointCount = useMemo(() => state.breakdown.points.split("\n").map((p) => p.trim()).filter(Boolean).length, [state.breakdown.points]);
   const checks = useMemo(
     () =>
       formatChecks({
@@ -190,11 +208,13 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
         note: state.breakdown.note,
         licensingStatus: state.licensingStatus,
         durationSeconds,
+        sourceUrl: state.sourceUrl,
+        advertiser: state.advertiser,
+        appPublished: app ? app.status === "published" : undefined,
       }),
-    [state, durationSeconds]
+    [state, durationSeconds, app]
   );
   const unmet = checks.filter((c) => !c.ok);
-  const app = apps.find((a) => a.slug === state.appSlug);
 
   // Warn before leaving with unsaved changes.
   useEffect(() => {
@@ -228,18 +248,64 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
         (phase, progress) => setUpload({ phase, progress }),
       );
       setLocalVideo(URL.createObjectURL(file));
-      setState((s) => ({
-        ...s,
-        media,
-        mediaMode: "hosted",
-        duration: s.duration || formatDuration(details.durationSeconds),
-        breakdown: { ...s.breakdown, specs: s.breakdown.specs || `${details.width}×${details.height}` },
-      }));
+      setState((s) => {
+        const nextDuration = s.duration || formatDuration(details.durationSeconds);
+        return {
+          ...s,
+          media,
+          mediaMode: "hosted",
+          duration: nextDuration,
+          breakdown: { ...s.breakdown, specs: s.breakdown.specs || formatSpecs(details.width, details.height, nextDuration) },
+        };
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "The upload failed.");
     } finally {
       setUpload(null);
     }
+  }
+
+  async function onPrefill(refresh = false) {
+    const raw = state.sourceUrl.trim();
+    if (!raw) return setError("Paste the link to the original post first.");
+    setError(null);
+    setPrefillInfo(null);
+    setPrefilling(true);
+    const result = await prefillItemAction(raw, refresh);
+    setPrefilling(false);
+    if (!result.ok) return setError(result.error);
+    const d = result.data;
+    setState((s) => {
+      const nextHook = s.hook.trim() ? s.hook : (d.hookSuggestion ?? s.hook);
+      const nextDuration = s.duration.trim() && !refresh ? s.duration : (d.duration ?? s.duration);
+      const defaultAppName = apps.find((a) => a.slug === s.appSlug)?.name ?? "";
+      const canReplaceAdvertiser = !s.advertiser.trim() || (isNew && s.advertiser === defaultAppName);
+      const next: FormState = {
+        ...s,
+        sourceUrl: d.canonicalUrl || s.sourceUrl,
+        platform: d.platform,
+        kind: d.kind ?? s.kind,
+        format: d.format ?? s.format,
+        advertiser: d.advertiser && (canReplaceAdvertiser || refresh) ? d.advertiser : s.advertiser,
+        publishedAt: d.publishedAt && (isNew || refresh || !s.publishedAt) ? d.publishedAt : s.publishedAt,
+        duration: nextDuration,
+        caption: d.caption && (!s.caption.trim() || refresh) ? d.caption : s.caption,
+        hook: nextHook,
+        embedUrl: d.embedUrl && (!s.embedUrl.trim() || refresh) ? d.embedUrl : s.embedUrl,
+        breakdown: {
+          ...s.breakdown,
+          specs: d.specs && (!s.breakdown.specs.trim() || refresh) ? d.specs : s.breakdown.specs,
+          transcript: d.transcript.length && (s.breakdown.transcript.length === 0 || refresh) ? d.transcript : s.breakdown.transcript,
+        },
+      };
+      if (isNew && !idTouched && nextHook) next.id = suggestItemId(next.appSlug, nextHook);
+      return next;
+    });
+    const parts = [
+      d.cached ? "Prefilled (cached)" : "Prefilled",
+      d.transcript.length ? `${d.transcript.length} transcript line${d.transcript.length === 1 ? "" : "s"}` : "no transcript found",
+    ];
+    setPrefillInfo(`${parts.join(" · ")}. Review the fields and write the breakdown.`);
   }
 
   async function save() {
@@ -334,8 +400,32 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
 
         <Section title="Source and attribution" description="Always kept, whatever happens to the media.">
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="Link to the original post" className="md:col-span-2">
-              <input className={inputClass} type="url" value={state.sourceUrl} onChange={(e) => set("sourceUrl", e.target.value)} placeholder="https://www.tiktok.com/@app/video/…" />
+            <Field label="Link to the original post" hint="TikTok, Instagram, Meta Ad Library or YouTube links can be prefilled." className="md:col-span-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  className={cx(inputClass, "flex-1")}
+                  type="url"
+                  value={state.sourceUrl}
+                  onChange={(e) => set("sourceUrl", e.target.value)}
+                  placeholder="https://www.tiktok.com/@app/video/…"
+                />
+                <Button size="sm" disabled={prefilling || !state.sourceUrl.trim()} onClick={() => void onPrefill(false)}>
+                  {prefilling ? "Prefilling…" : "Prefill from link"}
+                </Button>
+              </div>
+              {prefillInfo && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-fc-muted">
+                  <span>{prefillInfo}</span>
+                  <button
+                    type="button"
+                    disabled={prefilling}
+                    onClick={() => void onPrefill(true)}
+                    className="font-medium text-fc-accent-ink underline-offset-2 hover:underline disabled:opacity-50"
+                  >
+                    Refresh
+                  </button>
+                </div>
+              )}
             </Field>
             <Field label="Advertiser" hint="The company behind the post.">
               <input className={inputClass} value={state.advertiser} onChange={(e) => set("advertiser", e.target.value)} />
@@ -435,6 +525,7 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
           </Field>
           <Field label="Accent phrase" hint="Part of the hook shown in the accent font. Leave empty for none.">
             <input className={inputClass} value={state.breakdown.hookAccent} onChange={(e) => setBreakdown("hookAccent", e.target.value)} />
+            {state.hook.trim() && state.breakdown.hookAccent.trim() && <HookAccentPreview hook={state.hook} accent={state.breakdown.hookAccent} />}
           </Field>
           <Field label="Caption" hint="On-screen text or the post's caption. Shown on the card when there's no thumbnail.">
             <Textarea rows={3} value={state.caption} onChange={(e) => set("caption", e.target.value)} />
@@ -448,10 +539,32 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
         </Section>
 
         <Section title="Why it works" description="The breakdown users read on the item page.">
-          <Field label="Summary" hint="Two sentences: what the post does, then why it lands with the viewer.">
+          <details className="rounded-xl border border-fc-line bg-fc-panel px-3.5 py-2.5 text-xs text-fc-ink-2">
+            <summary className="cursor-pointer font-medium text-fc-ink">House format guide (labels &amp; style)</summary>
+            <div className="mt-2.5 flex flex-col gap-2">
+              <dl className="m-0 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                {STRUCTURE_GUIDE.map((g) => (
+                  <div key={g.label} className="flex gap-1.5">
+                    <dt className="shrink-0 font-semibold text-fc-ink">{g.label}:</dt>
+                    <dd className="m-0 text-fc-muted">{g.use}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="m-0 border-t border-fc-line pt-2 text-fc-muted">
+                Plain English, present tense, viewer&rsquo;s side. Describe what&rsquo;s on screen; no hype words (&ldquo;viral&rdquo;, &ldquo;insane&rdquo;). Use curly quotes (&ldquo; &rdquo;) and start the note with a verb.
+              </p>
+            </div>
+          </details>
+          <Field
+            label="Summary"
+            hint={`Two sentences: what the post does, then why it lands with the viewer. (${summarySentences} of 2)`}
+          >
             <Textarea rows={3} value={state.breakdown.summary} onChange={(e) => setBreakdown("summary", e.target.value)} />
           </Field>
-          <Field label="Points" hint="Three or four, one per line. Each tied to something you can see or hear, then its effect.">
+          <Field
+            label="Points"
+            hint={`Three or four, one per line. Each tied to something you can see or hear, then its effect. (${pointCount} of 3–4)`}
+          >
             <Textarea rows={4} value={state.breakdown.points} onChange={(e) => setBreakdown("points", e.target.value)} />
           </Field>
           <div className="grid gap-4 md:grid-cols-2">
@@ -486,6 +599,7 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
           />
           <RowsEditor
             title="Transcript"
+            hint="What's said or shown as text, line by line. Mark on-screen text with (on screen)."
             rows={state.breakdown.transcript}
             empty={{ start: 0, end: 0, text: "" }}
             onChange={(rows) => setBreakdown("transcript", rows)}
@@ -494,7 +608,37 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
               { key: "end", label: "To (s)", width: "80px", number: true },
               { key: "text", label: "Line" },
             ]}
+            actions={
+              <Button size="sm" variant="ghost" onClick={() => setPasteOpen((open) => !open)}>
+                {pasteOpen ? "Close paste" : "Paste transcript"}
+              </Button>
+            }
           />
+          {pasteOpen && (
+            <div className="flex flex-col gap-2 rounded-xl border border-fc-line bg-fc-panel p-3">
+              <span className="text-xs text-fc-muted">Paste WEBVTT, SRT, “0:03 Line” timestamps, or one line per row.</span>
+              <Textarea rows={4} value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder={"0:00 I stopped scrolling at 2am\n0:03 after one change"} />
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  disabled={!pasteText.trim()}
+                  onClick={() => {
+                    const parsed = parseTranscriptPaste(pasteText);
+                    if (parsed.length) {
+                      setBreakdown("transcript", parsed);
+                      setPasteText("");
+                      setPasteOpen(false);
+                    }
+                  }}
+                >
+                  Apply lines
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setPasteOpen(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
         </Section>
 
         {history}
@@ -561,6 +705,21 @@ export default function ItemEditor({ item, apps, preview, history }: ItemEditorP
         </div>
       </aside>
     </div>
+  );
+}
+
+function HookAccentPreview({ hook, accent }: { hook: string; accent: string }) {
+  const idx = hook.toLowerCase().indexOf(accent.trim().toLowerCase());
+  if (idx < 0) {
+    return <p className="m-0 mt-1 text-xs text-fc-danger">“{accent.trim()}” isn&rsquo;t in the hook yet.</p>;
+  }
+  const end = idx + accent.trim().length;
+  return (
+    <p className="m-0 mt-1 text-xs text-fc-muted">
+      Preview: {hook.slice(0, idx)}
+      <span className="font-semibold italic text-fc-accent-ink">{hook.slice(idx, end)}</span>
+      {hook.slice(end)}
+    </p>
   );
 }
 

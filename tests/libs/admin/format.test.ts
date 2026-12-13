@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { countSentences, formatChecks, nextSegment, parseDuration, suggestSegments, type FormatInput } from "@/libs/admin/format";
+import { countSentences, formatChecks, formatSpecs, nextSegment, parseDuration, parseTranscriptPaste, suggestSegments, type FormatInput } from "@/libs/admin/format";
 
 const good: FormatInput = {
   hook: "I stopped scrolling at 2am after one change",
@@ -45,6 +45,12 @@ describe("formatChecks", () => {
     assert.match(hint([a, { ...b, start: 4 }, c, d])!, /gap/);
     assert.match(hint([a, b, c, { ...d, end: 20 }])!, /length/);
     assert.equal(hint([a, b, c, { ...d, end: 20 }], null), undefined);
+    assert.match(hint([{ ...a, short: "one two three four five six seven" }, b, c, d])!, /six words/);
+  });
+
+  it("checks source attribution and parent app status when provided", () => {
+    assert.deepEqual(failing({ ...good, sourceUrl: "https://www.tiktok.com/@lumen/video/1", advertiser: "Lumen", appPublished: true }), []);
+    assert.deepEqual(failing({ ...good, sourceUrl: "", advertiser: "Lumen", appPublished: false }), ["source", "app"]);
   });
 });
 
@@ -82,5 +88,27 @@ describe("helpers", () => {
   it("adds 3-second rows when the length isn't known", () => {
     const row = nextSegment([{ label: "Hook", start: 0, end: 3, text: "" }], null);
     assert.deepEqual([row.start, row.end], [3, 6]);
+  });
+
+  it("formats house-style specs from dimensions and length", () => {
+    assert.equal(formatSpecs(1080, 1920, "0:24"), "9:16 · 0:24");
+    assert.equal(formatSpecs(1080, 1350, "0:15"), "4:5 · 0:15");
+    assert.equal(formatSpecs(1920, 1080, "1:10"), "16:9 · 1:10");
+    assert.equal(formatSpecs(null, null, "0:24"), "0:24");
+  });
+
+  it("parses pasted WEBVTT and timestamped transcript lines", () => {
+    assert.deepEqual(
+      parseTranscriptPaste("WEBVTT\n\n00:00:00.500 --> 00:00:02.000\nFirst line\n\n00:00:02.000 --> 00:00:04.500\nSecond line"),
+      [
+        { start: 0.5, end: 2, text: "First line" },
+        { start: 2, end: 4.5, text: "Second line" },
+      ],
+    );
+    assert.deepEqual(parseTranscriptPaste("0:00 Opening line\n0:03 Second line\n0:08-0:12 Final line"), [
+      { start: 0, end: 3, text: "Opening line" },
+      { start: 3, end: 8, text: "Second line" },
+      { start: 8, end: 12, text: "Final line" },
+    ]);
   });
 });

@@ -59,4 +59,18 @@ describe("createAdminClient", () => {
     await api.getItem("../apps");
     assert.equal(seen[0]?.url, "https://data.example/admin/v1/items/..%2Fapps");
   });
+
+  it("calls POST /prefill with the URL and refresh flag", async () => {
+    const seen: { url?: string; init?: RequestInit }[] = [];
+    const api = createAdminClient(
+      config,
+      "curator@example.com",
+      fakeFetch(200, { provider: "scrapecreators", cached: false, canonicalUrl: "https://www.tiktok.com/@a/video/1", platform: "TikTok", transcript: [] }, seen),
+    );
+    const out = await api.prefillUrl({ url: "https://www.tiktok.com/@a/video/1", refresh: true });
+    assert.equal(seen[0]?.url, "https://data.example/admin/v1/prefill");
+    assert.equal(seen[0]?.init?.method, "POST");
+    assert.equal(seen[0]?.init?.body, JSON.stringify({ url: "https://www.tiktok.com/@a/video/1", refresh: true }));
+    assert.equal(out.platform, "TikTok");
+  });
 });

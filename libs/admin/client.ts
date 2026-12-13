@@ -14,6 +14,8 @@ import type {
   AdminItemSummary,
   AuditEntry,
   BulkRemove,
+  PrefillRequest,
+  PrefillResult,
   StatusChange,
   UploadComplete,
   UploadRequest,
@@ -21,6 +23,7 @@ import type {
 } from "./types";
 
 const TIMEOUT_MS = 15_000;
+const PREFILL_TIMEOUT_MS = 30_000;
 
 /** An error from the Data API; `message` is safe to show to the admin. */
 export class AdminApiError extends Error {
@@ -54,7 +57,7 @@ export interface ItemQuery {
 }
 
 export function createAdminClient(config: AdminConfig, actor: string, fetchImpl: typeof fetch = fetch) {
-  async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  async function call<T>(method: string, path: string, body?: unknown, timeoutMs = TIMEOUT_MS): Promise<T> {
     let res: Response;
     try {
       res = await fetchImpl(`${config.baseUrl}/admin/v1${path}`, {
@@ -67,7 +70,7 @@ export function createAdminClient(config: AdminConfig, actor: string, fetchImpl:
         },
         body: body === undefined ? undefined : JSON.stringify(body),
         cache: "no-store",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch {
       throw new AdminApiError(502, "The Data API didn't respond. Try again.");
@@ -109,6 +112,7 @@ export function createAdminClient(config: AdminConfig, actor: string, fetchImpl:
 
     startUpload: (input: UploadRequest) => call<UploadTicket>("POST", "/uploads", input),
     completeUpload: (sha256: string, details: UploadComplete) => call<AdminItemMedia>("POST", `/uploads/${enc(sha256)}/complete`, details),
+    prefillUrl: (input: PrefillRequest) => call<PrefillResult>("POST", "/prefill", input, PREFILL_TIMEOUT_MS),
     previewUrl: async (sha256: string, variant: MediaVariant): Promise<string | null> => {
       try {
         return (await call<SignedMedia>("GET", `/media/${enc(sha256)}/${variant}`)).url;
