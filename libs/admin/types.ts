@@ -152,3 +152,38 @@ export interface UploadComplete {
   height?: number | null;
   durationSeconds?: number | null;
 }
+
+/** POST /admin/v1/prefill: fetch metadata and transcript for a post URL. */
+export interface PrefillRequest {
+  url: string;
+  /** Skip the Data API's ingest cache and fetch fresh metadata. */
+  refresh?: boolean;
+}
+
+export interface PrefillTranscriptLine {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface PrefillResult {
+  provider: string;
+  cached: boolean;
+  canonicalUrl: string;
+  platform: Platform;
+  kind?: ItemKind;
+  format?: string;
+  advertiser?: string;
+  /** YYYY-MM-DD */
+  publishedAt?: string;
+  durationSeconds?: number | null;
+  /** Display length like "0:24". */
+  duration?: string;
+  caption?: string;
+  /** First spoken line or opening sentence, for the curator to verify. */
+  hookSuggestion?: string;
+  embedUrl?: string | null;
+  /** House-format specs starter, like "9:16 · 0:24". */
+  specs?: string;
+  transcript: PrefillTranscriptLine[];
+}

@@ -1,10 +1,23 @@
 // The house format for "why it works" breakdowns (feectory-data:
 // curation/WHY_IT_WORKS.md), as checks /admin shows before publishing.
 
+import type { TranscriptLine } from "@/types/dashboard";
 import type { LicensingStatus } from "./types";
 
 /** Structure labels, so a "Hook" in one breakdown means the same as in any other. */
 export const STRUCTURE_LABELS = ["Hook", "Problem", "Setup", "Demo", "Proof", "Payoff", "Offer", "CTA"] as const;
+
+/** Short guide for each standard structure label, shown in /admin. */
+export const STRUCTURE_GUIDE: readonly { label: (typeof STRUCTURE_LABELS)[number]; use: string }[] = [
+  { label: "Hook", use: "First 1–3 seconds that earn the view. Every video starts with one." },
+  { label: "Problem", use: "The pain, frustration or situation the viewer recognises." },
+  { label: "Setup", use: "Context or a story beat that isn't a problem (a skit's premise, a challenge)." },
+  { label: "Demo", use: "The product in use: screen recording, hands on the phone." },
+  { label: "Proof", use: "Results, reviews, numbers, before-and-after." },
+  { label: "Payoff", use: "The punchline or emotional turn, when it isn't the demo." },
+  { label: "Offer", use: "Price, trial, discount." },
+  { label: "CTA", use: "The ask: download, link in bio, try it tonight." },
+];
 
 export interface Segment {
   label: string;
@@ -25,6 +38,11 @@ export interface FormatInput {
   licensingStatus: LicensingStatus;
   /** Length in seconds, when known. */
   durationSeconds: number | null;
+  /** Original post link and advertiser, checked when provided. */
+  sourceUrl?: string;
+  advertiser?: string;
+  /** Whether the parent app is published, checked when provided. */
+  appPublished?: boolean;
 }
 
 export interface FormatCheck {
@@ -65,6 +83,8 @@ function structureProblem(segments: Segment[], duration: number | null): string 
     const s = parts[i]!;
     if (!(s.end > s.start)) return `“${s.label}” ends before it starts.`;
     if (!s.text.trim()) return `Describe what happens in “${s.label}”.`;
+    const shortWords = (s.short ?? "").trim().split(/\s+/).filter(Boolean).length;
+    if (shortWords > 6) return `Keep the short label for “${s.label}” to six words or fewer.`;
     const next = parts[i + 1];
     if (next && Math.abs(next.start - s.end) > 0.5) return `Leave no gap or overlap after “${s.label}”.`;
   }
@@ -81,7 +101,7 @@ export function formatChecks(input: FormatInput): FormatCheck[] {
   const points = input.points.map((p) => p.trim()).filter(Boolean);
   const structure = structureProblem(input.segments, input.durationSeconds);
   const check = (id: string, label: string, ok: boolean, hint: string): FormatCheck => (ok ? { id, label, ok } : { id, label, ok, hint });
-  return [
+  const checks: FormatCheck[] = [
     check("hook", "Hook, word for word", hook.length > 0, "Add the opening line."),
     check("accent", "Accent phrase is part of the hook", !accent || hook.toLowerCase().includes(accent.toLowerCase()), "Use words from the hook, or leave it empty."),
     check("summary", "Summary in two sentences", sentences === 2, sentences < 2 ? "Say what it does, then why it lands." : "Cut it to two sentences."),
@@ -91,6 +111,100 @@ export function formatChecks(input: FormatInput): FormatCheck[] {
     check("note", "A takeaway in the note", input.note.trim().length > 0, "One thing a marketer could reuse, starting with a verb."),
     check("licensing", "Licensing reviewed", input.licensingStatus !== "unreviewed", "Set it to Attribution only or Licensed."),
   ];
+  if (input.sourceUrl !== undefined || input.advertiser !== undefined) {
+    const hasSource = Boolean(input.sourceUrl?.trim()) && Boolean(input.advertiser?.trim());
+    checks.push(check("source", "Source link and advertiser", hasSource, "Set the original post link and advertiser."));
+  }
+  if (input.appPublished !== undefined) {
+    checks.push(check("app", "App is published", input.appPublished, "Publish the app first in the Apps tab."));
+  }
+  return checks;
+}
+
+/** House-format specs starter, like "9:16 · 0:24". */
+export function formatSpecs(width: number | null | undefined, height: number | null | undefined, duration?: string): string {
+  let aspect = "";
+  if (width && height && width > 0 && height > 0) {
+    const ratio = width / height;
+    if (Math.abs(ratio - 9 / 16) < 0.08) aspect = "9:16";
+    else if (Math.abs(ratio - 4 / 5) < 0.08) aspect = "4:5";
+    else if (Math.abs(ratio - 1) < 0.08) aspect = "1:1";
+    else if (Math.abs(ratio - 16 / 9) < 0.08) aspect = "16:9";
+    else aspect = `${Math.round(width)}×${Math.round(height)}`;
+  }
+  return [aspect, duration?.trim() || ""].filter(Boolean).join(" · ");
+}
+
+function parseCueTime(raw: string): number | null {
+  const m = /^(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?$/.exec(raw.trim());
+  if (!m) return null;
+  const h = m[1] ? Number(m[1]) : 0;
+  const min = Number(m[2]);
+  const sec = Number(m[3]);
+  const ms = m[4] ? Number(m[4].padEnd(3, "0")) : 0;
+  return Math.round((h * 3600 + min * 60 + sec + ms / 1000) * 10) / 10;
+}
+
+/**
+ * Parses pasted WEBVTT / SRT captions, "0:03 Line" rows, or plain lines into
+ * TranscriptLine[] so curators don't have to type every row by hand.
+ */
+export function parseTranscriptPaste(raw: string): TranscriptLine[] {
+  const text = raw.replace(/\r\n?/g, "\n").trim();
+  if (!text) return [];
+
+  if (text.includes("-->")) {
+    const out: TranscriptLine[] = [];
+    for (const block of text.split(/\n{2,}/)) {
+      const lines = block
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (!lines.length || /^(WEBVTT|NOTE|STYLE|REGION)\b/i.test(lines[0]!)) continue;
+      const idx = lines.findIndex((l) => l.includes("-->"));
+      if (idx < 0) continue;
+      const [left, right] = lines[idx]!.split("-->");
+      const start = left ? parseCueTime(left) : null;
+      const end = right ? parseCueTime(right.trim().split(/\s+/)[0] ?? "") : null;
+      const body = lines
+        .slice(idx + 1)
+        .join(" ")
+        .replace(/<[^>]+>/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (start !== null && end !== null && body) out.push({ start, end: Math.max(start, end), text: body });
+    }
+    if (out.length) return out;
+  }
+
+  const lines = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const parsed: TranscriptLine[] = [];
+  for (const line of lines) {
+    const range = /^(\d+:[0-5]\d)\s*[-–]\s*(\d+:[0-5]\d)\s+(.+)$/.exec(line);
+    if (range) {
+      const start = parseDuration(range[1]!) ?? 0;
+      const end = Math.max(start, parseDuration(range[2]!) ?? start);
+      parsed.push({ start, end, text: range[3]!.trim() });
+      continue;
+    }
+    const single = /^(\d+:[0-5]\d)\s+(.+)$/.exec(line);
+    if (single) {
+      const start = parseDuration(single[1]!) ?? 0;
+      parsed.push({ start, end: start, text: single[2]!.trim() });
+      continue;
+    }
+    parsed.push({ start: 0, end: 0, text: line });
+  }
+  // Fill single-timestamp end times from the next line's start.
+  for (let i = 0; i < parsed.length - 1; i++) {
+    const cur = parsed[i]!;
+    const next = parsed[i + 1]!;
+    if (cur.end === cur.start && next.start > cur.start) cur.end = next.start;
+  }
+  return parsed;
 }
 
 /** Standard parts for a video of this length: Hook, Problem, Demo, CTA. */

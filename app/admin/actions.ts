@@ -13,6 +13,7 @@ import type {
   AdminItemInput,
   AdminItemMedia,
   BulkRemove,
+  PrefillResult,
   StatusChange,
   UploadComplete,
   UploadRequest,
@@ -86,4 +87,8 @@ export async function completeUploadAction(sha256: string, details: UploadComple
 
 export async function previewUrlAction(sha256: string, variant: MediaVariant): Promise<ActionResult<string | null>> {
   return run(({ api }) => api.previewUrl(sha256, variant), { changesCatalog: false });
+}
+
+export async function prefillItemAction(url: string, refresh = false): Promise<ActionResult<PrefillResult>> {
+  return run(({ api }) => api.prefillUrl({ url, refresh }), { changesCatalog: false });
 }
