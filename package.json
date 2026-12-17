@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@opennextjs/cloudflare": "^1.20.20",
+    "@opennextjs/cloudflare": "^1.21.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "eslint-config-next": "15.5.29",
@@ -49,11 +49,11 @@
     "c8": "12.0.0",
     "daisyui": "^5.8.3",
     "eslint": "8.57.1",
-    "postcss": "^8.5.34",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "typescript": "5.6.3",
-    "wrangler": "^4.171.1"
+    "wrangler": "^4.173.1"
   },
   "pnpm": {
     "overrides": {
