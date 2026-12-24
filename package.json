@@ -23,10 +23,10 @@
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
-    "@opennextjs/cloudflare": "^1.20.20",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@opennextjs/cloudflare": "^1.21.2",
     "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.119.2",
+    "@supabase/supabase-js": "^2.121.0",
     "eslint-config-next": "15.5.29",
     "jose": "6.3.1",
     "next": "^15.5.29",
@@ -37,23 +37,23 @@
     "react-hot-toast": "^2.6.1",
     "react-tooltip": "^5.30.1",
     "server-only": "0.0.1",
-    "stripe": "^23.3.0",
+    "stripe": "^23.4.0",
     "tailwind-merge": "3.7.3",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "20.17.6",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "c8": "12.0.0",
     "daisyui": "^5.8.3",
     "eslint": "8.57.1",
-    "postcss": "^8.5.34",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "typescript": "5.6.3",
-    "wrangler": "^4.171.1"
+    "wrangler": "^4.176.1"
   },
   "pnpm": {
     "overrides": {
